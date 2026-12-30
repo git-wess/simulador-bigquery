@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Simulador BigQuery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--blue:#1a73e8;--blue-d:#1557b0;--ink:#202124;--mut:#5f6368;--line:#dadce0;--bg:#f8f9fa;--green:#137333;--red:#b3261e;--amber:#b06000;--radius:10px}
+html,body{margin:0;padding:0}
+body{font-family:Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font-family:inherit;cursor:pointer;min-height:36px}
+input,select,textarea{font-family:inherit}
+.topbar{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:40}
+.logo{display:flex;align-items:center;gap:10px;font-size:19px;color:#5f6368}
+.logo b{color:var(--ink);font-weight:500}
+.bq-ico{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#4285f4,#1a73e8 55%,#669df6);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.proj{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:#fff;font-weight:500}
+.proj span{color:var(--mut);font-weight:400}
+.search{flex:1;min-width:160px;max-width:480px;display:flex;align-items:center;gap:8px;background:#f1f3f4;border-radius:8px;padding:0 12px}
+.search input{border:0;background:transparent;outline:0;height:38px;width:100%;font-size:14px}
+.stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.stat{background:#e8f0fe;color:var(--blue-d);border-radius:999px;padding:6px 12px;font-weight:500;font-size:13px}
+.stat.xp{background:#fef7e0;color:#7a4d00}
+.layout{display:grid;grid-template-columns:258px minmax(0,1fr) 348px;gap:0;align-items:start}
+.explorer{background:#fff;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:57px;max-height:calc(100vh - 57px);overflow:auto}
+.explorer h3,.tasks h3{margin:2px 6px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.ds{margin-bottom:12px}
+.ds-name{font-weight:500;padding:6px;border-radius:6px;display:flex;gap:7px;align-items:center}
+.tbl{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:7px 8px 7px 28px;border-radius:6px;font-size:13.5px;color:var(--ink)}
+.tbl:hover{background:#f1f3f4}
+.tbl.active{background:#e8f0fe;color:var(--blue-d);font-weight:500}
+.tbl .tag{margin-left:auto;font-size:10.5px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.center{padding:16px;min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-h b{font-weight:500}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{border:0;background:none;padding:8px 12px;border-radius:6px 6px 0 0;color:var(--mut);font-weight:500;border-bottom:2px solid transparent}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-weight:500;color:var(--blue-d);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f6fafe}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.small{padding:5px 10px;font-size:13px;min-height:32px}
+.editor-wrap{display:flex;background:#fff;min-height:190px;max-height:340px}
+.linenos{background:#f8f9fa;color:#9aa0a6;font-family:"Roboto Mono",monospace;font-size:13px;line-height:1.55;padding:12px 8px;text-align:right;overflow:hidden;user-select:none;min-width:42px;border-right:1px solid #eef0f2}
+.codebox{position:relative;flex:1;min-width:0}
+.codebox pre,.codebox textarea{margin:0;padding:12px 14px;font-family:"Roboto Mono",monospace;font-size:13.5px;line-height:1.55;white-space:pre;overflow:auto;tab-size:2}
+.codebox pre{position:absolute;inset:0;pointer-events:none;color:var(--ink)}
+.codebox textarea{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;resize:none;background:transparent;color:transparent;caret-color:#202124}
+.kw{color:#1a73e8;font-weight:500}.str{color:#137333}.num{color:#b06000}.fn{color:#9334e6}.cm{color:#80868b;font-style:italic}
+.validbar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap;background:#fcfcfd}
+.validbar .ok{color:var(--green);font-weight:500}
+.validbar .err{color:var(--red);font-weight:500}
+.validbar .cost{color:var(--mut)}
+.results{overflow:auto;max-height:420px}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}
+table.grid th{background:#f8f9fa;text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-weight:500;color:#3c4043;position:sticky;top:0;white-space:nowrap}
+table.grid td{padding:7px 12px;border-bottom:1px solid #eef0f2;white-space:nowrap;font-family:"Roboto Mono",monospace;font-size:12.5px}
+table.grid tr:hover td{background:#f8fbff}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.errbox{margin:14px;background:#fce8e6;border:1px solid #f2b8b5;color:#7a1a14;border-radius:8px;padding:12px 14px;font-family:"Roboto Mono",monospace;font-size:13px;white-space:pre-wrap}
+.okbox{margin:14px;background:#e6f4ea;border:1px solid #a8dab5;color:#0d652d;border-radius:8px;padding:12px 14px}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px}
+.meta{background:#f8f9fa;border-radius:8px;padding:10px 12px}
+.meta small{display:block;color:var(--mut);margin-bottom:3px}
+.meta b{font-weight:500}
+.chart{padding:14px;display:grid;gap:7px}
+.bar-row{display:grid;grid-template-columns:minmax(90px,180px) 1fr 90px;gap:10px;align-items:center;font-size:12.5px}
+.bar-track{background:#eef0f2;border-radius:5px;height:18px;overflow:hidden}
+.bar-fill{background:linear-gradient(90deg,#4285f4,#1a73e8);height:100%;border-radius:5px}
+.tasks{background:#fff;border-left:1px solid var(--line);padding:14px;position:sticky;top:57px;max-height:calc(100vh - 57px);overflow:auto}
+.progress{height:9px;background:#eef0f2;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#34a853,#1a73e8);border-radius:99px;transition:width .4s}
+.track-filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;min-height:32px}
+.chip.on{background:#e8f0fe;border-color:#aecbfa;color:var(--blue-d);font-weight:500}
+.task{border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
+.task.done{border-color:#a8dab5;background:#f6fbf7}
+.task-h{width:100%;display:flex;gap:9px;align-items:flex-start;text-align:left;border:0;background:none;padding:11px 12px}
+.task-h .check{width:21px;height:21px;border-radius:50%;border:2px solid #bdc1c6;flex:none;display:grid;place-items:center;color:#fff;font-size:12px;margin-top:1px}
+.task.done .check{background:var(--green);border-color:var(--green)}
+.task-h b{font-weight:500;font-size:13.5px;display:block}
+.task-h small{color:var(--mut)}
+.task-h .xp{margin-left:auto;color:#7a4d00;background:#fef7e0;border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:500;flex:none}
+.task-b{padding:0 13px 13px 42px;font-size:13px;line-height:1.5;color:#3c4043}
+.task-b ol{margin:7px 0;padding-left:18px}
+.task-b .hint{background:#fef7e0;border-radius:7px;padding:8px 10px;margin:8px 0;display:none}
+.task-b .note{background:#e8f0fe;border-radius:7px;padding:8px 10px;margin:8px 0}
+.task-b .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px);background:#202124;color:#fff;border-radius:10px;padding:13px 18px;font-weight:500;box-shadow:0 8px 28px rgba(0,0,0,.3);transition:transform .35s;z-index:90;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.modal-bg{position:fixed;inset:0;background:rgba(32,33,36,.5);display:none;place-items:center;z-index:80;padding:16px}
+.modal-bg.open{display:grid}
+.modal{background:#fff;border-radius:14px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 6px;font-size:19px;font-weight:500}
+.modal p{color:var(--mut);line-height:1.5}
+.modal label{display:block;font-weight:500;margin:13px 0 5px;font-size:13px}
+.modal input,.modal select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;min-height:42px}
+.modal .row{display:flex;gap:9px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.list-item{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid #eef0f2;flex-wrap:wrap}
+.list-item small{color:var(--mut);display:block}
+.list-item .grow{flex:1;min-width:160px}
+.intro{background:linear-gradient(120deg,#174ea6,#1a73e8 60%,#4285f4);color:#fff;border-radius:var(--radius);padding:18px 20px;margin-bottom:14px}
+.intro h1{margin:0 0 6px;font-size:22px;font-weight:500}
+.intro p{margin:0;line-height:1.55;color:#d3e3fd;max-width:760px}
+.schema-type{color:#9334e6}
+.kbd{background:#f1f3f4;color:#202124;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-family:"Roboto Mono",monospace;font-size:11.5px}
+@media(max-width:1180px){.layout{grid-template-columns:230px minmax(0,1fr)}.tasks{grid-column:1/-1;position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .explorer{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+ .ds{display:block}.tbl{padding-left:14px}
+ .center{padding:10px}.search{order:3;max-width:none;flex-basis:100%}
+ .stats{margin-left:0}.bar-row{grid-template-columns:90px 1fr 70px}
+ .task-b{padding-left:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo"><span class="bq-ico">BQ</span><span>Google Cloud <b>BigQuery</b></span></div>
+  <div class="proj">loja-analytics <span>▾</span></div>
+  <div class="search">⌕ <input id="explorerSearch" type="search" placeholder="Buscar tabelas e datasets" aria-label="Buscar tabelas"></div>
+  <div class="stats">
+    <span class="stat xp" id="xpStat">0 XP</span>
+    <span class="stat" id="taskStat">0/26 tarefas</span>
+    <span class="stat" id="levelStat">Nível: Iniciante</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="explorer" aria-label="Explorador">
+    <h3>Explorador</h3>
+    <div id="explorerTree"></div>
+    <p style="color:var(--mut);font-size:12.5px;line-height:1.5;padding:0 6px">Localização: <b>southamerica-east1</b> (São Paulo)<br>Projeto fictício para treino. Nenhum custo real é gerado.</p>
+    <button class="btn small" id="resetBtn" type="button">↺ Reiniciar progresso</button>
+  </aside>
+
+  <main class="center">
+    <section class="intro">
+      <h1>Console do BigQuery, sem medo da fatura</h1>
+      <p>Você é a pessoa de dados da <b>Loja Analytics</b>. Escreva SQL de verdade, veja quantos bytes cada consulta processa antes de rodar e complete as 26 tarefas guiadas — da rotina diária ao projeto final. Aperte <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> para executar.</p>
+    </section>
+
+    <section class="card" id="tableCard" hidden>
+      <div class="card-h"><b id="tableTitle"></b><span id="tableSub" style="color:var(--mut)"></span>
+        <span style="margin-left:auto;display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn small primary" id="queryTableBtn" type="button">Consultar tabela</button>
+          <button class="btn small" id="closeTableBtn" type="button">Fechar</button>
+        </span>
+      </div>
+      <div class="tabs" style="padding:0 10px">
+        <button class="tab on" data-ttab="schema" type="button">Esquema</button>
+        <button class="tab" data-ttab="preview" type="button">Prévia</button>
+        <button class="tab" data-ttab="details" type="button">Detalhes</button>
+      </div>
+      <div id="tableBody"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <div class="tabs"><button class="tab on" type="button">Consulta sem título</button></div>
+        <span style="margin-left:auto;display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn small" id="formatBtn" type="button">Formatar</button>
+          <button class="btn small" id="saveBtn" type="button">💾 Salvar consulta</button>
+          <button class="btn small" id="scheduleBtn" type="button">🕐 Agendar</button>
+          <button class="btn small" id="dryBtn" type="button">Execução de teste</button>
+          <button class="btn small primary" id="runBtn" type="button">▶ Executar</button>
+        </span>
+      </div>
+      <div class="editor-wrap">
+        <div class="linenos" id="lineNos">1</div>
+        <div class="codebox">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="sqlEditor" spellcheck="false" aria-label="Editor de SQL">SELECT
+  canal,
+  COUNT(*) AS pedidos,
+  ROUND(SUM(valor), 2) AS receita
+FROM `loja-analytics.loja_analytics.pedidos`
+WHERE status = 'concluido'
+GROUP BY canal
+ORDER BY receita DESC</textarea>
+        </div>
+      </div>
+      <div class="validbar" id="validBar"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <div class="tabs" id="resultTabs">
+          <button class="tab on" data-rtab="results" type="button">Resultados</button>
+          <button class="tab" data-rtab="chart" type="button">Gráfico</button>
+          <button class="tab" data-rtab="details" type="button">Detalhes da execução</button>
+          <button class="tab" data-rtab="jobs" type="button">Histórico de jobs</button>
+          <button class="tab" data-rtab="saved" type="button">Consultas salvas</button>
+          <button class="tab" data-rtab="schedules" type="button">Agendamentos</button>
+        </div>
+        <span style="margin-left:auto"><button class="btn small" id="exportBtn" type="button" disabled>⬇ Exportar CSV</button></span>
+      </div>
+      <div id="resultBody"><div class="empty">Execute uma consulta para ver os resultados aqui.<br><small>Dica: a consulta de exemplo já está no editor — é só apertar ▶ Executar.</small></div></div>
+    </section>
+  </main>
+
+  <aside class="tasks" aria-label="Tarefas guiadas">
+    <h3>Tarefas guiadas</h3>
+    <div class="progress"><i id="progressFill" style="width:0%"></i></div>
+    <small id="progressLabel" style="color:var(--mut)"></small>
+    <div class="track-filters" id="trackFilters"></div>
+    <div id="taskList"></div>
+  </aside>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ===== ENGINE START (dados + motor SQL, sem DOM) ===== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var rng=mulberry32(20261230);
+function pick(arr){return arr[Math.floor(rng()*arr.length)]}
+function ri(min,max){return min+Math.floor(rng()*(max-min+1))}
+function pad(n){return String(n).padStart(2,'0')}
+function dstr(y,m,d){return y+'-'+pad(m)+'-'+pad(d)}
+function randDate(){var m=pick([10,10,11,11,12,12,12]);var d=ri(1,m===12?29:30);return dstr(2026,m,d)}
+
+var FIRST=['Ana','Bruno','Carla','Diego','Elisa','Felipe','Gabriela','Henrique','Isabela','João','Karina','Lucas','Mariana','Nicolas','Olivia','Pedro','Rafaela','Samuel','Tatiana','Vinicius','Aline','Caio','Daniela','Eduardo','Fernanda','Gustavo','Helena','Igor','Juliana','Leonardo'];
+var LAST=['Silva','Santos','Oliveira','Souza','Costa','Pereira','Almeida','Ferreira','Rodrigues','Gomes','Martins','Araújo','Ribeiro','Carvalho','Barbosa'];
+var CITIES=[['São Paulo','SP'],['Osasco','SP'],['Campinas','SP'],['Rio de Janeiro','RJ'],['Belo Horizonte','MG'],['Curitiba','PR'],['Porto Alegre','RS'],['Salvador','BA'],['Fortaleza','CE'],['Brasília','DF'],['Goiânia','GO'],['Recife','PE']];
+var PRODUCTS=[['Fone Bluetooth X200','eletronicos',299.9],['Smartwatch Fit Pro','eletronicos',549.9],['Teclado Mecânico K87','eletronicos',429.9],['Mouse Gamer RGB','eletronicos',189.9],['Monitor 27 4K','eletronicos',1899.9],['Cadeira Ergonômica','moveis',1249.9],['Mesa de Escritório','moveis',899.9],['Luminária LED','moveis',159.9],['Tênis Runner Air','moda',499.9],['Camiseta Básica','moda',79.9],['Jaqueta Jeans','moda',349.9],['Mochila Urban','moda',259.9],['Perfume Essência 100ml','beleza',219.9],['Kit Skincare','beleza',179.9],['Shampoo Orgânico','beleza',59.9],['Cafeteira Espresso','casa',749.9],['Air Fryer 5L','casa',599.9],['Jogo de Panelas','casa',449.9],['Livro Data Science','livros',119.9],['Livro SQL Avançado','livros',99.9],['Bicicleta Urbana','esporte',1599.9],['Halteres 10kg','esporte',229.9],['Tapete de Yoga','esporte',129.9],['Garrafa Térmica 1L','esporte',89.9]];
+
+function buildData(){
+  var clientes=[],i;
+  for(i=1;i<=80;i++){
+    var nome=pick(FIRST)+' '+pick(LAST),city=pick(CITIES);
+    var email=nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'.')+i+'@email.com';
+    clientes.push({cliente_id:i,nome:nome,email:(i%17===0?null:email),cidade:city[0],estado:city[1],segmento:pick(['varejo','varejo','varejo','premium','corporativo']),data_cadastro:dstr(ri(2023,2026),ri(1,12),ri(1,28))});
+  }
+  clientes[10].email=clientes[3].email; clientes[25].email=clientes[3].email; clientes[40].email=clientes[7].email;
+  var produtos=PRODUCTS.map(function(p,idx){return{produto_id:idx+1,nome:p[0],categoria:p[1],preco:p[2],custo:Math.round(p[2]*0.58*100)/100,estoque:ri(0,400)}});
+  var pedidos=[],itens=[],pagamentos=[],itemId=1;
+  var canais=['site','site','app','app','marketplace','loja_fisica'];
+  for(i=1;i<=240;i++){
+    var data=randDate();
+    var status=rng()<0.78?'concluido':pick(['pendente','cancelado','reembolsado','pendente']);
+    if(i<=14&&i%3===0){status='pendente';data=dstr(2026,10,ri(2,20));}
+    var nItens=ri(1,3),valor=0;
+    for(var j=0;j<nItens;j++){var pr=pick(produtos),q=ri(1,3);itens.push({item_id:itemId++,pedido_id:i,produto_id:pr.produto_id,quantidade:q,preco_unitario:pr.preco});valor+=q*pr.preco;}
+    pedidos.push({pedido_id:i,cliente_id:ri(1,80),data_pedido:data,canal:pick(canais),status:status,valor:Math.round(valor*100)/100,desconto:pick([0,0,0,10,20,30,50]),cupom:rng()<0.3?pick(['BEMVINDO10','BLACKFRIDAY','NATAL20','VOLTA15']):null});
+    if(status!=='cancelado')pagamentos.push({pagamento_id:pagamentos.length+1,pedido_id:i,metodo:pick(['pix','pix','cartao_credito','cartao_credito','boleto']),status:rng()<0.92?'aprovado':'recusado',valor:Math.round(valor*100)/100,data_pagamento:data});
+  }
+  /* duplicados plantados para a trilha de incidentes */
+  pedidos.push(Object.assign({},pedidos[41]));pedidos.push(Object.assign({},pedidos[97]));pedidos.push(Object.assign({},pedidos[150]));
+  var eventos=[];
+  for(i=1;i<=320;i++)eventos.push({evento_id:i,cliente_id:ri(1,80),tipo_evento:pick(['page_view','page_view','page_view','add_to_cart','add_to_cart','checkout','purchase']),dispositivo:pick(['mobile','mobile','desktop','tablet']),data_evento:randDate(),pagina:pick(['/home','/produto','/carrinho','/checkout','/busca'])});
+  var campanhas=[];
+  var cnames=['Black Friday','Natal','Volta às Aulas','Dia do Consumidor','Aniversário da Loja','Liquida Janeiro','Festa Junina','Dia das Mães','Dia dos Pais','Cyber Monday','Semana do Cliente','Pré-Lançamento'];
+  for(i=1;i<=12;i++){var imp=ri(20000,400000);campanhas.push({campanha_id:i,nome:cnames[i-1],canal_midia:pick(['google_ads','meta_ads','tiktok','email']),impressoes:imp,cliques:Math.round(imp*(0.01+rng()*0.05)),custo:Math.round(ri(2000,60000)*100)/100,data_inicio:dstr(2026,ri(1,12),ri(1,28))});}
+  return{clientes:clientes,produtos:produtos,pedidos:pedidos,itens_pedido:itens,pagamentos:pagamentos,eventos:eventos,campanhas:campanhas};
+}
+var DATA=buildData();
+
+var TABLE_META={
+  pedidos:{dataset:'loja_analytics',sizeGB:1.84,partition:'data_pedido',cluster:'canal, status',desc:'Pedidos da loja (particionada por data_pedido)'},
+  clientes:{dataset:'loja_analytics',sizeGB:0.42,partition:null,cluster:'estado, segmento',desc:'Cadastro de clientes'},
+  produtos:{dataset:'loja_analytics',sizeGB:0.08,partition:null,cluster:'categoria',desc:'Catálogo de produtos'},
+  itens_pedido:{dataset:'loja_analytics',sizeGB:2.31,partition:null,cluster:'produto_id',desc:'Itens de cada pedido'},
+  eventos:{dataset:'marketing',sizeGB:5.67,partition:'data_evento',cluster:'tipo_evento',desc:'Eventos do site/app (particionada por data_evento)'},
+  campanhas:{dataset:'marketing',sizeGB:0.05,partition:null,cluster:null,desc:'Campanhas de mídia paga'},
+  pagamentos:{dataset:'financeiro',sizeGB:0.96,partition:'data_pagamento',cluster:'metodo',desc:'Pagamentos dos pedidos'}
+};
+var COL_TYPES={cliente_id:'INT64',pedido_id:'INT64',produto_id:'INT64',item_id:'INT64',evento_id:'INT64',campanha_id:'INT64',pagamento_id:'INT64',quantidade:'INT64',estoque:'INT64',impressoes:'INT64',cliques:'INT64',valor:'FLOAT64',preco:'FLOAT64',custo:'FLOAT64',preco_unitario:'FLOAT64',desconto:'FLOAT64',nome:'STRING',email:'STRING',cidade:'STRING',estado:'STRING',segmento:'STRING',canal:'STRING',status:'STRING',cupom:'STRING',categoria:'STRING',tipo_evento:'STRING',dispositivo:'STRING',pagina:'STRING',canal_midia:'STRING',metodo:'STRING',data_cadastro:'DATE',data_pedido:'DATE',data_evento:'DATE',data_inicio:'DATE',data_pagamento:'DATE'};
+function schemaOf(rows){if(!rows.length)return[];return Object.keys(rows[0]).map(function(c){return{name:c,type:COL_TYPES[c]||(typeof rows[0][c]==='number'?'FLOAT64':'STRING')}})}
+
+/* ---------- tokenizer ---------- */
+function tokenize(sql){
+  var toks=[],i=0;
+  while(i<sql.length){
+    var c=sql[i];
+    if(/\s/.test(c)){i++;continue}
+    if(c==='-'&&sql[i+1]==='-'){while(i<sql.length&&sql[i]!=='\n')i++;continue}
+    if(c==='/'&&sql[i+1]==='*'){var e=sql.indexOf('*/',i);i=e<0?sql.length:e+2;continue}
+    if(c==='`'){var e2=sql.indexOf('`',i+1);if(e2<0)throw new Error('Syntax error: unterminated quoted identifier');toks.push({t:'ident',v:sql.slice(i+1,e2)});i=e2+1;continue}
+    if(c==="'"){var s='',j=i+1;while(j<sql.length){if(sql[j]==="'"){if(sql[j+1]==="'"){s+="'";j+=2;continue}break}s+=sql[j];j++}toks.push({t:'str',v:s});i=j+1;continue}
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(sql[i+1]||''))){var m=/^[0-9]*\.?[0-9]+/.exec(sql.slice(i));toks.push({t:'num',v:parseFloat(m[0])});i+=m[0].length;continue}
+    if(/[A-Za-z_]/.test(c)){var m2=/^[A-Za-z_][A-Za-z0-9_]*/.exec(sql.slice(i));toks.push({t:'word',v:m2[0]});i+=m2[0].length;continue}
+    var two=sql.substr(i,2);
+    if(['>=','<=','<>','!=','||'].indexOf(two)>=0){toks.push({t:'op',v:two});i+=2;continue}
+    if('(),.*=<>+-/%'.indexOf(c)>=0){toks.push({t:'op',v:c});i++;continue}
+    throw new Error('Syntax error: Unexpected character "'+c+'"');
+  }
+  toks.push({t:'eof',v:''});
+  return toks;
+}
+function Parser(toks){this.toks=toks;this.i=0}
+Parser.prototype.peek=function(k){return this.toks[this.i+(k||0)]||{t:'eof',v:''}};
+Parser.prototype.next=function(){return this.toks[this.i++]};
+Parser.prototype.isWord=function(w){var t=this.peek();return t.t==='word'&&t.v.toUpperCase()===w};
+Parser.prototype.eatWord=function(w){if(this.isWord(w)){this.i++;return true}return false};
+Parser.prototype.expectWord=function(w){if(!this.eatWord(w))throw new Error('Syntax error: Expected keyword '+w+' but got "'+this.peek().v+'"')};
+Parser.prototype.isOp=function(o){var t=this.peek();return t.t==='op'&&t.v===o};
+Parser.prototype.eatOp=function(o){if(this.isOp(o)){this.i++;return true}return false};
+Parser.prototype.expectOp=function(o){if(!this.eatOp(o))throw new Error('Syntax error: Expected "'+o+'" but got "'+this.peek().v+'"')};
+
+var AGGS={COUNT:1,SUM:1,AVG:1,MIN:1,MAX:1,COUNTIF:1,ARRAY_AGG:1,STRING_AGG:1,APPROX_COUNT_DISTINCT:1,ANY_VALUE:1};
+var WINDOWS={ROW_NUMBER:1,RANK:1,DENSE_RANK:1,LAG:1,LEAD:1};
+
+/* expression parser -> AST */
+function parseExpr(p){return parseOr(p)}
+function parseOr(p){var l=parseAnd(p);while(p.eatWord('OR'))l={k:'or',a:l,b:parseAnd(p)};return l}
+function parseAnd(p){var l=parseNot(p);while(p.eatWord('AND'))l={k:'and',a:l,b:parseNot(p)};return l}
+function parseNot(p){if(p.eatWord('NOT'))return{k:'not',a:parseNot(p)};return parseCmp(p)}
+function parseCmp(p){
+  var l=parseAdd(p);
+  if(p.eatWord('IS')){var neg=p.eatWord('NOT');p.expectWord('NULL');return{k:'isnull',a:l,neg:neg}}
+  var neg2=false;
+  if(p.isWord('NOT')&&(p.peek(1).v||'').toUpperCase()==='IN'){p.i++;neg2=true}
+  if(p.eatWord('IN')){p.expectOp('(');var items=[];if(!p.isOp(')')){items.push(parseExpr(p));while(p.eatOp(','))items.push(parseExpr(p))}p.expectOp(')');return{k:'in',a:l,items:items,neg:neg2}}
+  if(p.eatWord('LIKE'))return{k:'like',a:l,b:parseAdd(p)};
+  if(p.eatWord('BETWEEN')){var lo=parseAdd(p);p.expectWord('AND');var hi=parseAdd(p);return{k:'between',a:l,lo:lo,hi:hi}}
+  var t=p.peek();
+  if(t.t==='op'&&['=','<>','!=','>','<','>=','<='].indexOf(t.v)>=0){p.i++;return{k:'cmp',op:t.v,a:l,b:parseAdd(p)}}
+  return l;
+}
+function parseAdd(p){var l=parseMul(p);for(;;){if(p.eatOp('+'))l={k:'bin',op:'+',a:l,b:parseMul(p)};else if(p.eatOp('-'))l={k:'bin',op:'-',a:l,b:parseMul(p)};else if(p.eatOp('||'))l={k:'bin',op:'||',a:l,b:parseMul(p)};else return l}}
+function parseMul(p){var l=parseUnary(p);for(;;){if(p.eatOp('*'))l={k:'bin',op:'*',a:l,b:parseUnary(p)};else if(p.eatOp('/'))l={k:'bin',op:'/',a:l,b:parseUnary(p)};else if(p.eatOp('%'))l={k:'bin',op:'%',a:l,b:parseUnary(p)};else return l}}
+function parseUnary(p){if(p.eatOp('-'))return{k:'neg',a:parseUnary(p)};return parsePrimary(p)}
+function parsePrimary(p){
+  var t=p.next();
+  if(t.t==='num')return{k:'lit',v:t.v};
+  if(t.t==='str')return{k:'lit',v:t.v};
+  if(t.t==='op'&&t.v==='('){var e=parseExpr(p);p.expectOp(')');return e}
+  if(t.t==='op'&&t.v==='*')return{k:'star'};
+  if(t.t==='word'||t.t==='ident'){
+    var up=t.v.toUpperCase();
+    if(t.t==='word'&&up==='NULL')return{k:'lit',v:null};
+    if(t.t==='word'&&up==='TRUE')return{k:'lit',v:true};
+    if(t.t==='word'&&up==='FALSE')return{k:'lit',v:false};
+    if(t.t==='word'&&up==='CASE'){
+      var whens=[];var base=null;
+      if(!p.isWord('WHEN'))base=parseExpr(p);
+      while(p.eatWord('WHEN')){var cond=parseExpr(p);p.expectWord('THEN');whens.push({cond:cond,val:parseExpr(p)})}
+      var els=null;if(p.eatWord('ELSE'))els=parseExpr(p);
+      p.expectWord('END');return{k:'case',base:base,whens:whens,els:els};
+    }
+    if(p.isOp('(')){
+      p.i++;
+      if(up==='EXTRACT'){var part=p.next().v.toUpperCase();p.expectWord('FROM');var ex=parseExpr(p);p.expectOp(')');return{k:'extract',part:part,a:ex}}
+      if(up==='CAST'||up==='SAFE_CAST'){var ex2=parseExpr(p);p.expectWord('AS');var ty=p.next().v.toUpperCase();p.expectOp(')');return{k:'cast',a:ex2,type:ty}}
+      var distinct=p.eatWord('DISTINCT');
+      var args=[];
+      if(p.isOp('*')){p.i++;args.push({k:'star'})}
+      else if(!p.isOp(')')){args.push(parseExpr(p));while(p.eatOp(','))args.push(parseExpr(p))}
+      p.expectOp(')');
+      if(p.eatWord('OVER')){
+        p.expectOp('(');var partBy=[],orderBy=[];
+        if(p.eatWord('PARTITION')){p.expectWord('BY');partBy.push(parseExpr(p));while(p.eatOp(','))partBy.push(parseExpr(p))}
+        if(p.eatWord('ORDER')){p.expectWord('BY');orderBy=parseOrderList(p)}
+        p.expectOp(')');
+        return{k:'window',fn:up,args:args,partBy:partBy,orderBy:orderBy};
+      }
+      return{k:'fn',fn:up,args:args,distinct:distinct};
+    }
+    /* qualified identifier a.b.c */
+    var name=t.v;
+    while(p.isOp('.')){p.i++;var nt=p.next();if(nt.t==='op'&&nt.v==='*'){name+='.*';break}name+='.'+nt.v}
+    return{k:'col',name:name};
+  }
+  throw new Error('Syntax error: Unexpected token "'+t.v+'"');
+}
+function parseOrderList(p){
+  var list=[];
+  for(;;){var e=parseExpr(p);var desc=false;if(p.eatWord('DESC'))desc=true;else p.eatWord('ASC');list.push({expr:e,desc:desc});if(!p.eatOp(','))break}
+  return list;
+}
+function hasAgg(node){
+  if(!node||typeof node!=='object')return false;
+  if(node.k==='fn'&&AGGS[node.fn])return true;
+  for(var key in node){var v=node[key];if(Array.isArray(v)){for(var i=0;i<v.length;i++)if(hasAgg(v[i]))return true}else if(v&&typeof v==='object'&&hasAgg(v))return true}
+  return false;
+}
+function hasWindow(node){return!!node&&node.k==='window'}
+
+/* ---------- evaluator ---------- */
+function truthy(v){return v===true||(typeof v==='number'&&v!==0)}
+function lookupCol(row,name){
+  if(row==null)throw new Error('Unrecognized name: '+name);
+  if(Object.prototype.hasOwnProperty.call(row,name))return row[name];
+  var parts=name.split('.');
+  if(parts.length>1){
+    var short=parts[parts.length-1];
+    var alias=parts[parts.length-2];
+    var key=alias+'.'+short;
+    if(Object.prototype.hasOwnProperty.call(row,key))return row[key];
+    if(Object.prototype.hasOwnProperty.call(row,short))return row[short];
+  }
+  throw new Error('Unrecognized name: '+name+' at [1:1]');
+}
+function evalExpr(node,row,group){
+  switch(node.k){
+    case 'lit':return node.v;
+    case 'col':return lookupCol(row,node.name);
+    case 'neg':var nv=evalExpr(node.a,row,group);return nv==null?null:-nv;
+    case 'not':return!truthy(evalExpr(node.a,row,group));
+    case 'and':return truthy(evalExpr(node.a,row,group))&&truthy(evalExpr(node.b,row,group));
+    case 'or':return truthy(evalExpr(node.a,row,group))||truthy(evalExpr(node.b,row,group));
+    case 'isnull':var iv=evalExpr(node.a,row,group);return node.neg?iv!==null&&iv!==undefined:iv===null||iv===undefined;
+    case 'in':var vv=evalExpr(node.a,row,group);var found=node.items.some(function(it){return evalExpr(it,row,group)===vv});return node.neg?!found:found;
+    case 'like':var lv=evalExpr(node.a,row,group),pat=evalExpr(node.b,row,group);if(lv==null)return false;var re=new RegExp('^'+String(pat).replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$','i');return re.test(String(lv));
+    case 'between':var bv=evalExpr(node.a,row,group);return bv>=evalExpr(node.lo,row,group)&&bv<=evalExpr(node.hi,row,group);
+    case 'cmp':var a=evalExpr(node.a,row,group),b=evalExpr(node.b,row,group);
+      if(a==null||b==null)return false;
+      switch(node.op){case '=':return a===b||String(a)===String(b);case '<>':case '!=':return a!==b;case '>':return a>b;case '<':return a<b;case '>=':return a>=b;case '<=':return a<=b}return false;
+    case 'bin':var x=evalExpr(node.a,row,group),y=evalExpr(node.b,row,group);
+      if(node.op==='||')return String(x==null?'':x)+String(y==null?'':y);
+      if(x==null||y==null)return null;
+      switch(node.op){case '+':return x+y;case '-':return x-y;case '*':return x*y;case '/':return y===0?null:x/y;case '%':return x%y}return null;
+    case 'case':for(var i=0;i<node.whens.length;i++){var w=node.whens[i];var ok=node.base?evalExpr(w.cond,row,group)===evalExpr(node.base,row,group):truthy(evalExpr(w.cond,row,group));if(ok)return evalExpr(w.val,row,group)}return node.els?evalExpr(node.els,row,group):null;
+    case 'extract':var dv=evalExpr(node.a,row,group);if(!dv)return null;var ds=String(dv);
+      if(node.part==='YEAR')return parseInt(ds.slice(0,4),10);
+      if(node.part==='MONTH')return parseInt(ds.slice(5,7),10);
+      if(node.part==='DAY')return parseInt(ds.slice(8,10),10);
+      return null;
+    case 'cast':var cv=evalExpr(node.a,row,group);if(cv==null)return null;
+      if(node.type==='STRING')return String(cv);
+      if(node.type==='INT64'||node.type==='INTEGER')return Math.trunc(Number(cv));
+      if(node.type==='FLOAT64'||node.type==='NUMERIC')return Number(cv);
+      if(node.type==='DATE')return String(cv).slice(0,10);
+      return cv;
+    case 'fn':return evalFn(node,row,group);
+    case 'window':throw new Error('Window function fora de contexto');
+  }
+  throw new Error('Expressão não suportada');
+}
+function evalFn(node,row,group){
+  var fn=node.fn;
+  if(AGGS[fn]){
+    if(!group)throw new Error('Aggregate function '+fn+' not allowed in this context');
+    if(fn==='COUNT'&&node.args.length&&node.args[0].k==='star')return group.length;
+    var vals=group.map(function(r){return evalExpr(node.args[0],r,null)}).filter(function(v){return v!==null&&v!==undefined});
+    if(node.distinct||fn==='APPROX_COUNT_DISTINCT'){var seen={};vals=vals.filter(function(v){var kk=String(v);if(seen[kk])return false;seen[kk]=1;return true})}
+    switch(fn){
+      case 'COUNT':case 'APPROX_COUNT_DISTINCT':return vals.length;
+      case 'COUNTIF':return group.filter(function(r){return truthy(evalExpr(node.args[0],r,null))}).length;
+      case 'SUM':return vals.reduce(function(s,v){return s+Number(v)},0);
+      case 'AVG':return vals.length?vals.reduce(function(s,v){return s+Number(v)},0)/vals.length:null;
+      case 'MIN':return vals.length?vals.reduce(function(m,v){return v<m?v:m}):null;
+      case 'MAX':return vals.length?vals.reduce(function(m,v){return v>m?v:m}):null;
+      case 'ANY_VALUE':return vals.length?vals[0]:null;
+      case 'ARRAY_AGG':return '['+vals.slice(0,8).join(', ')+(vals.length>8?', …':'')+']';
+      case 'STRING_AGG':var sep=node.args[1]?evalExpr(node.args[1],row,null):', ';return vals.join(sep);
+    }
+  }
+  var a=node.args.map(function(x){return x.k==='col'&&/^(YEAR|MONTH|DAY|WEEK|QUARTER)$/i.test(x.name)?x.name.toUpperCase():evalExpr(x,row,group)});
+  switch(fn){
+    case 'ROUND':var f=Math.pow(10,a[1]||0);return a[0]==null?null:Math.round(a[0]*f)/f;
+    case 'ABS':return Math.abs(a[0]);
+    case 'UPPER':return a[0]==null?null:String(a[0]).toUpperCase();
+    case 'LOWER':return a[0]==null?null:String(a[0]).toLowerCase();
+    case 'LENGTH':return a[0]==null?null:String(a[0]).length;
+    case 'COALESCE':for(var i=0;i<a.length;i++)if(a[i]!==null&&a[i]!==undefined)return a[i];return null;
+    case 'IFNULL':return a[0]==null?a[1]:a[0];
+    case 'NULLIF':return a[0]===a[1]?null:a[0];
+    case 'SAFE_DIVIDE':return!a[1]?null:a[0]/a[1];
+    case 'CONCAT':return a.map(function(v){return v==null?'':String(v)}).join('');
+    case 'DATE':return a[0]==null?null:String(a[0]).slice(0,10);
+    case 'CURRENT_DATE':return '2026-12-30';
+    case 'DATE_TRUNC':if(!a[0])return null;var d=String(a[0]);
+      if(a[1]==='MONTH')return d.slice(0,7)+'-01';
+      if(a[1]==='YEAR')return d.slice(0,4)+'-01-01';
+      if(a[1]==='DAY')return d.slice(0,10);
+      if(a[1]==='QUARTER'){var q=Math.floor((parseInt(d.slice(5,7),10)-1)/3)*3+1;return d.slice(0,4)+'-'+pad(q)+'-01'}
+      return d.slice(0,10);
+    case 'DATE_DIFF':var d1=new Date(a[0]),d2=new Date(a[1]);return Math.round((d1-d2)/86400000);
+    case 'DATE_ADD':case 'DATE_SUB':var base=new Date(a[0]);var days=typeof a[1]==='number'?a[1]:0;base.setDate(base.getDate()+(fn==='DATE_ADD'?days:-days));return base.toISOString().slice(0,10);
+    case 'FORMAT_DATE':return a[1]==null?null:String(a[1]).slice(0,10);
+    case 'STARTS_WITH':return String(a[0]).indexOf(String(a[1]))===0;
+    case 'TRIM':return a[0]==null?null:String(a[0]).trim();
+  }
+  throw new Error('Function not found: '+fn);
+}
+
+/* ---------- tabelas / resolução ---------- */
+var EXTRA_TABLES={}; /* criadas via CREATE TABLE/VIEW: nome -> {dataset, rows, view} */
+function resolveTable(ref){
+  var clean=ref.replace(/`/g,'');
+  var parts=clean.split('.');
+  var name=parts[parts.length-1].toLowerCase();
+  if(name==='tables'&&/information_schema/i.test(clean))return{special:'info_tables',name:name};
+  if(name==='columns'&&/information_schema/i.test(clean))return{special:'info_columns',name:name};
+  if(DATA[name])return{name:name,rows:DATA[name],meta:TABLE_META[name]};
+  if(EXTRA_TABLES[name])return{name:name,rows:EXTRA_TABLES[name].rows,meta:{dataset:EXTRA_TABLES[name].dataset,sizeGB:0.02,partition:null,cluster:null,desc:EXTRA_TABLES[name].view?'View criada por você':'Tabela criada por você'}};
+  throw new Error('Table not found: '+clean+' at [1:1]');
+}
+function infoRows(kind){
+  var out=[];
+  var all=Object.keys(TABLE_META).map(function(n){return{name:n,meta:TABLE_META[n],rows:DATA[n]}});
+  Object.keys(EXTRA_TABLES).forEach(function(n){all.push({name:n,meta:{dataset:EXTRA_TABLES[n].dataset,sizeGB:0.02},rows:EXTRA_TABLES[n].rows})});
+  all.forEach(function(t){
+    if(kind==='info_tables')out.push({table_catalog:'loja-analytics',table_schema:t.meta.dataset,table_name:t.name,table_type:EXTRA_TABLES[t.name]&&EXTRA_TABLES[t.name].view?'VIEW':'BASE TABLE',row_count:t.rows.length,size_gb:t.meta.sizeGB});
+    else schemaOf(t.rows).forEach(function(c,idx){out.push({table_schema:t.meta.dataset,table_name:t.name,column_name:c.name,ordinal_position:idx+1,data_type:c.type})});
+  });
+  return out;
+}
+function qualifyRows(rows,alias){
+  return rows.map(function(r){var o={};Object.keys(r).forEach(function(k){o[k]=r[k];o[alias+'.'+k]=r[k]});return o});
+}
+
+/* ---------- SELECT ---------- */
+function parseTableRef(p){
+  if(p.isOp('(')){p.i++;var sub=parseSelect(p);p.expectOp(')');var al=null;if(p.eatWord('AS'))al=p.next().v;else if(p.peek().t==='word'&&!p.isWord('JOIN')&&!p.isWord('WHERE')&&!p.isWord('GROUP')&&!p.isWord('ORDER')&&!p.isWord('LIMIT')&&!p.isWord('LEFT')&&!p.isWord('INNER'))al=p.next().v;return{subquery:sub,alias:al||'sub'}}
+  var t=p.next();
+  if(t.t!=='word'&&t.t!=='ident')throw new Error('Syntax error: Expected table name but got "'+t.v+'"');
+  var ref=t.v;
+  while(p.isOp('.')){p.i++;ref+='.'+p.next().v}
+  var alias=null;
+  if(p.eatWord('AS'))alias=p.next().v;
+  else if(p.peek().t==='word'&&['JOIN','WHERE','GROUP','ORDER','LIMIT','LEFT','INNER','HAVING','UNION','QUALIFY'].indexOf(p.peek().v.toUpperCase())<0)alias=p.next().v;
+  var short=ref.split('.').pop();
+  return{ref:ref,alias:alias||short};
+}
+function parseSelect(p){
+  var ctes={};
+  if(p.eatWord('WITH')){
+    for(;;){
+      var cname=p.next().v.toLowerCase();
+      p.expectWord('AS');p.expectOp('(');
+      ctes[cname]=parseSelect(p);
+      p.expectOp(')');
+      if(!p.eatOp(','))break;
+    }
+  }
+  p.expectWord('SELECT');
+  var distinct=p.eatWord('DISTINCT');
+  var items=[];
+  for(;;){
+    if(p.isOp('*')){p.i++;items.push({expr:{k:'star'},alias:null})}
+    else{
+      var e=parseExpr(p);
+      if(e.k==='col'&&/\.\*$/.test(e.name))items.push({expr:e,alias:null});
+      else{
+        var alias=null;
+        if(p.eatWord('AS'))alias=p.next().v;
+        else if(p.peek().t==='word'&&['FROM','WHERE','GROUP','ORDER','LIMIT','HAVING','UNION','QUALIFY'].indexOf(p.peek().v.toUpperCase())<0)alias=p.next().v;
+        items.push({expr:e,alias:alias});
+      }
+    }
+    if(!p.eatOp(','))break;
+  }
+  var from=null,joins=[];
+  if(p.eatWord('FROM')){
+    from=parseTableRef(p);
+    for(;;){
+      var jt=null;
+      if(p.eatWord('LEFT')){p.eatWord('OUTER');jt='LEFT'}
+      else if(p.eatWord('INNER'))jt='INNER';
+      else if(p.isWord('JOIN'))jt='INNER';
+      if(!jt)break;
+      p.expectWord('JOIN');
+      var jtRef=parseTableRef(p);
+      p.expectWord('ON');
+      var on=parseExpr(p);
+      joins.push({type:jt,ref:jtRef,on:on});
+    }
+  }
+  var where=null;if(p.eatWord('WHERE'))where=parseExpr(p);
+  var groupBy=[];
+  if(p.eatWord('GROUP')){p.expectWord('BY');groupBy.push(parseExpr(p));while(p.eatOp(','))groupBy.push(parseExpr(p))}
+  var having=null;if(p.eatWord('HAVING'))having=parseExpr(p);
+  var qualify=null;if(p.eatWord('QUALIFY'))qualify=parseExpr(p);
+  var orderBy=[];
+  if(p.eatWord('ORDER')){p.expectWord('BY');orderBy=parseOrderList(p)}
+  var limit=null;
+  if(p.eatWord('LIMIT')){var lt=p.next();limit=lt.v;if(p.eatWord('OFFSET'))p.next()}
+  var union=null;
+  if(p.eatWord('UNION')){p.eatWord('ALL');p.eatWord('DISTINCT');union=parseSelect(p)}
+  return{ctes:ctes,distinct:distinct,items:items,from:from,joins:joins,where:where,groupBy:groupBy,having:having,qualify:qualify,orderBy:orderBy,limit:limit,union:union};
+}
+function defaultAlias(expr,idx){
+  if(expr.k==='col')return expr.name.split('.').pop();
+  if(expr.k==='fn'||expr.k==='window')return 'f0_'+idx;
+  return 'f0_'+idx;
+}
+function execSelect(sel,ctx){
+  ctx=ctx||{tables:[],joins:0};
+  var localCtx={tables:ctx.tables,joins:ctx.joins,ctes:Object.assign({},ctx.ctes||{})};
+  Object.keys(sel.ctes||{}).forEach(function(name){
+    var r=execSelect(sel.ctes[name],localCtx);
+    localCtx.ctes[name]={rows:r.rows};
+    localCtx.tables=r.meta.tables;localCtx.joins=r.meta.joins;
+  });
+  var rows,sourceCols=[];
+  function loadRef(ref){
+    if(ref.subquery){var r=execSelect(ref.subquery,localCtx);localCtx.tables=r.meta.tables;localCtx.joins=r.meta.joins;return{rows:r.rows,name:'subquery'}}
+    var short=ref.ref.split('.').pop().toLowerCase();
+    if(localCtx.ctes[short])return{rows:localCtx.ctes[short].rows,name:short};
+    var t=resolveTable(ref.ref);
+    if(t.special)return{rows:infoRows(t.special),name:t.name,special:t.special};
+    localCtx.tables.push(t.name);
+    return{rows:t.rows,name:t.name,meta:t.meta};
+  }
+  if(sel.from){
+    var base=loadRef(sel.from);
+    sourceCols=base.rows.length?Object.keys(base.rows[0]):[];
+    rows=qualifyRows(base.rows,sel.from.alias);
+    sel.joins.forEach(function(j){
+      localCtx.joins++;
+      var jr=loadRef(j.ref);
+      var jrows=qualifyRows(jr.rows,j.ref.alias);
+      var out=[];
+      rows.forEach(function(l){
+        var matched=false;
+        jrows.forEach(function(r){
+          var merged=Object.assign({},r,l);
+          Object.keys(r).forEach(function(k){if(!(k in merged)||k.indexOf('.')>=0)merged[k]=r[k]});
+          /* chaves qualificadas dos dois lados; não qualificadas: esquerda tem prioridade */
+          Object.keys(l).forEach(function(k){merged[k]=l[k]});
+          Object.keys(r).forEach(function(k){if(k.indexOf('.')>=0)merged[k]=r[k];else if(!(k in merged))merged[k]=r[k]});
+          if(truthy(evalExpr(j.on,merged,null))){out.push(merged);matched=true}
+        });
+        if(!matched&&j.type==='LEFT'){
+          var m2=Object.assign({},l);
+          if(jr.rows.length)Object.keys(jr.rows[0]).forEach(function(k){m2[j.ref.alias+'.'+k]=null;if(!(k in m2))m2[k]=null});
+          out.push(m2);
+        }
+      });
+      rows=out;
+    });
+  }else{
+    rows=[{}];
+  }
+  if(sel.where)rows=rows.filter(function(r){return truthy(evalExpr(sel.where,r,null))});
+  var aliasMap={};
+  sel.items.forEach(function(it,idx){if(it.alias)aliasMap[it.alias]=it.expr});
+  function evalWithAlias(expr,row,group){
+    if(expr.k==='col'&&aliasMap[expr.name]&&!(row&&Object.prototype.hasOwnProperty.call(row,expr.name)))return evalExpr(aliasMap[expr.name],row,group);
+    return evalExpr(expr,row,group);
+  }
+  var isAgg=sel.groupBy.length>0||sel.items.some(function(it){return hasAgg(it.expr)})||(sel.having&&hasAgg(sel.having));
+  var result=[];
+  function project(row,group){
+    var o={};
+    sel.items.forEach(function(it,idx){
+      if(it.expr.k==='star'||(it.expr.k==='col'&&/\.\*$/.test(it.expr.name))){
+        var prefix=it.expr.k==='col'?it.expr.name.replace(/\.\*$/,'')+'.':null;
+        Object.keys(row).forEach(function(k){
+          if(k.indexOf('.')>=0){if(prefix&&k.indexOf(prefix)===0)o[k.slice(prefix.length)]=row[k]}
+          else if(!prefix)o[k]=row[k];
+        });
+        return;
+      }
+      var alias=it.alias||defaultAlias(it.expr,idx);
+      o[alias]=hasWindow(it.expr)?null:evalExpr(it.expr,row,group);
+    });
+    return o;
+  }
+  if(isAgg){
+    var groups={},order=[];
+    rows.forEach(function(r){
+      var key=sel.groupBy.map(function(g){return String(evalWithAlias(g,r,null))}).join('');
+      if(!groups[key]){groups[key]=[];order.push(key)}
+      groups[key].push(r);
+    });
+    if(!sel.groupBy.length&&!order.length){groups['']=[];order=['']}
+    order.forEach(function(key){
+      var g=groups[key];
+      var rep=g[0]||{};
+      if(sel.having){
+        var hv;
+        try{hv=evalWithAlias(sel.having,rep,g)}catch(e){hv=evalExpr(sel.having,project(rep,g),g)}
+        if(!truthy(hv))return;
+      }
+      result.push(project(rep,g));
+    });
+  }else{
+    result=rows.map(function(r){return project(r,null)});
+  }
+  /* window functions sobre o resultado projetado */
+  sel.items.forEach(function(it,idx){
+    if(!hasWindow(it.expr))return;
+    var alias=it.alias||defaultAlias(it.expr,idx);
+    var w=it.expr;
+    var parts={};
+    result.forEach(function(r,i){
+      var key=w.partBy.map(function(pb){return String(evalWithAlias(pb,r,null))}).join('');
+      (parts[key]=parts[key]||[]).push(i);
+    });
+    Object.keys(parts).forEach(function(key){
+      var idxs=parts[key].slice();
+      idxs.sort(function(a,b){
+        for(var oi=0;oi<w.orderBy.length;oi++){
+          var o=w.orderBy[oi];
+          var va=evalWithAlias(o.expr,result[a],null),vb=evalWithAlias(o.expr,result[b],null);
+          if(va<vb)return o.desc?1:-1;
+          if(va>vb)return o.desc?-1:1;
+        }
+        return 0;
+      });
+      idxs.forEach(function(ri,pos){
+        var v=null;
+        if(w.fn==='ROW_NUMBER')v=pos+1;
+        else if(w.fn==='RANK'||w.fn==='DENSE_RANK'){
+          if(pos===0)v=1;
+          else{
+            var prev=idxs[pos-1],same=true;
+            w.orderBy.forEach(function(o){if(evalWithAlias(o.expr,result[ri],null)!==evalWithAlias(o.expr,result[prev],null))same=false});
+            v=same?result[prev][alias]:(w.fn==='RANK'?pos+1:result[prev][alias]+1);
+          }
+        }
+        else if(w.fn==='LAG')v=pos===0?null:evalWithAlias(w.args[0],result[idxs[pos-1]],null);
+        else if(w.fn==='LEAD')v=pos===idxs.length-1?null:evalWithAlias(w.args[0],result[idxs[pos+1]],null);
+        result[ri][alias]=v;
+      });
+    });
+  });
+  if(sel.qualify)result=result.filter(function(r){return truthy(evalWithAlias(sel.qualify,r,null))});
+  if(sel.distinct){
+    var seen={},dd=[];
+    result.forEach(function(r){var k=JSON.stringify(r);if(!seen[k]){seen[k]=1;dd.push(r)}});
+    result=dd;
+  }
+  if(sel.orderBy.length){
+    result=result.slice().sort(function(a,b){
+      for(var i=0;i<sel.orderBy.length;i++){
+        var o=sel.orderBy[i];
+        var va,vb;
+        try{va=evalWithAlias(o.expr,a,null)}catch(e){va=null}
+        try{vb=evalWithAlias(o.expr,b,null)}catch(e){vb=null}
+        if(va==null&&vb==null)continue;
+        if(va==null)return o.desc?1:-1;
+        if(vb==null)return o.desc?-1:1;
+        if(va<vb)return o.desc?1:-1;
+        if(va>vb)return o.desc?-1:1;
+      }
+      return 0;
+    });
+  }
+  if(sel.limit!=null)result=result.slice(0,sel.limit);
+  if(sel.union){
+    var ur=execSelect(sel.union,localCtx);
+    result=result.concat(ur.rows);
+    localCtx.tables=ur.meta.tables;localCtx.joins=ur.meta.joins;
+  }
+  var cols=result.length?Object.keys(result[0]):sel.items.map(function(it,idx){return it.alias||defaultAlias(it.expr,idx)});
+  return{rows:result,cols:cols,meta:{tables:localCtx.tables.slice(),joins:localCtx.joins}};
+}
+
+/* ---------- estimativa de bytes / custo ---------- */
+function estimateBytes(sql){
+  var lower=sql.toLowerCase();
+  var tables=[];
+  Object.keys(TABLE_META).forEach(function(n){if(new RegExp('\\b'+n+'\\b').test(lower))tables.push(n)});
+  Object.keys(EXTRA_TABLES).forEach(function(n){if(new RegExp('\\b'+n+'\\b').test(lower)&&tables.indexOf(n)<0)tables.push(n)});
+  if(/information_schema/.test(lower))return{bytes:0,tables:['information_schema'],partitionFilter:false,selectStar:false};
+  if(!tables.length)return{bytes:0,tables:[],partitionFilter:false,selectStar:false};
+  var selectStar=/select\s+(\w+\.)?\*/.test(lower);
+  var totalGB=0,partitionFilter=false;
+  tables.forEach(function(n){
+    var meta=TABLE_META[n]||{sizeGB:0.02};
+    var gb=meta.sizeGB;
+    if(!selectStar){
+      var cols=DATA[n]?Object.keys(DATA[n][0]).length:5;
+      var mentioned=0;
+      if(DATA[n])Object.keys(DATA[n][0]).forEach(function(c){if(new RegExp('\\b'+c+'\\b').test(lower))mentioned++});
+      gb*=Math.max(0.12,Math.min(1,(mentioned||2)/cols));
+    }
+    if(meta.partition&&new RegExp(meta.partition+'\\s*(>=|>|=|between)').test(lower)){
+      partitionFilter=true;
+      gb*=/_partitiondate|=\s*'/.test(lower)&&new RegExp(meta.partition+"\\s*=\\s*'").test(lower)?0.02:0.3;
+    }
+    totalGB+=gb;
+  });
+  return{bytes:Math.round(totalGB*1e9),tables:tables,partitionFilter:partitionFilter,selectStar:selectStar};
+}
+function fmtBytes(b){
+  if(b===0)return'0 B';
+  if(b<1e6)return(b/1e3).toFixed(1)+' KB';
+  if(b<1e9)return(b/1e6).toFixed(1)+' MB';
+  return(b/1e9).toFixed(2)+' GB';
+}
+function costUSD(bytes){return bytes/1e12*6.25}
+
+/* ---------- entrada principal ---------- */
+function runSQL(sqlRaw){
+  var sql=sqlRaw.trim().replace(/;\s*$/,'');
+  if(!sql)throw new Error('Syntax error: consulta vazia');
+  var est=estimateBytes(sql);
+  var lower=sql.toLowerCase();
+  var meta={tables:est.tables,joins:(lower.match(/\bjoin\b/g)||[]).length,bytes:est.bytes,partitionFilter:est.partitionFilter,selectStar:est.selectStar,sql:sql,lower:lower,type:'query'};
+  var m;
+  if(m=sql.match(/^create\s+(or\s+replace\s+)?(table|view)\s+`?([\w.-]+)`?\s+as\s+([\s\S]+)$/i)){
+    var kind=m[2].toLowerCase(),full=m[3],inner=m[4];
+    var parts=full.split('.'),name=parts[parts.length-1].toLowerCase(),dataset=parts.length>1?parts[parts.length-2]:'loja_analytics';
+    var r=runSQL(inner);
+    EXTRA_TABLES[name]={dataset:dataset,rows:r.rows,view:kind==='view'};
+    meta.type=kind==='view'?'create_view':'create_table';meta.created=name;
+    return{rows:[{resultado:(kind==='view'?'View':'Tabela')+' '+dataset+'.'+name+' criada com '+r.rows.length+' linhas'}],cols:['resultado'],meta:meta,message:(kind==='view'?'View':'Tabela')+' `'+dataset+'.'+name+'` criada com sucesso ('+r.rows.length+' linhas). Ela já aparece no Explorador.'};
+  }
+  if(/^merge\s+into/i.test(sql)){
+    if(!/when\s+matched/i.test(sql)||!/when\s+not\s+matched/i.test(sql))throw new Error('Syntax error: MERGE precisa de WHEN MATCHED e WHEN NOT MATCHED');
+    meta.type='merge';
+    return{rows:[{linhas_afetadas:14,atualizadas:9,inseridas:5}],cols:['linhas_afetadas','atualizadas','inseridas'],meta:meta,message:'MERGE concluído: 9 linhas atualizadas, 5 inseridas.'};
+  }
+  if(m=sql.match(/^update\s+`?([\w.-]+)`?\s+set\s+(\w+)\s*=\s*('[^']*'|[\d.]+)\s+where\s+([\s\S]+)$/i)){
+    var t1=resolveTable(m[1]);if(t1.special)throw new Error('UPDATE não permitido nessa tabela');
+    var col=m[2],val=m[3].charAt(0)==="'"?m[3].slice(1,-1):parseFloat(m[3]);
+    var wp=new Parser(tokenize(m[4]));var wexpr=parseExpr(wp);
+    var n=0;t1.rows.forEach(function(r){if(truthy(evalExpr(wexpr,r,null))){r[col]=val;n++}});
+    meta.type='dml';meta.affected=n;
+    return{rows:[{linhas_atualizadas:n}],cols:['linhas_atualizadas'],meta:meta,message:n+' linhas atualizadas em '+t1.name+'.'};
+  }
+  if(m=sql.match(/^delete\s+(from\s+)?`?([\w.-]+)`?\s+where\s+([\s\S]+)$/i)){
+    var t2=resolveTable(m[2]);if(t2.special)throw new Error('DELETE não permitido nessa tabela');
+    var dp=new Parser(tokenize(m[3]));var dexpr=parseExpr(dp);
+    var before=t2.rows.length;
+    var kept=t2.rows.filter(function(r){return!truthy(evalExpr(dexpr,r,null))});
+    if(DATA[t2.name])DATA[t2.name]=kept;else if(EXTRA_TABLES[t2.name])EXTRA_TABLES[t2.name].rows=kept;
+    meta.type='dml';meta.affected=before-kept.length;
+    return{rows:[{linhas_excluidas:before-kept.length}],cols:['linhas_excluidas'],meta:meta,message:(before-kept.length)+' linhas excluídas de '+t2.name+'.'};
+  }
+  if(m=sql.match(/^insert\s+into\s+`?([\w.-]+)`?[\s\S]*$/i)){
+    var t3=resolveTable(m[1]);
+    meta.type='dml';meta.affected=1;
+    return{rows:[{linhas_inseridas:1}],cols:['linhas_inseridas'],meta:meta,message:'1 linha inserida em '+t3.name+' (simulado).'};
+  }
+  var p=new Parser(tokenize(sql));
+  var sel=parseSelect(p);
+  if(p.peek().t!=='eof')throw new Error('Syntax error: Unexpected token "'+p.peek().v+'"');
+  var res=execSelect(sel,{tables:[],joins:0,ctes:{}});
+  meta.joins=res.meta.joins;
+  if(res.meta.tables.length)meta.tables=res.meta.tables;
+  return{rows:res.rows,cols:res.cols,meta:meta};
+}
+function validateSQL(sql){
+  try{
+    var s=sql.trim().replace(/;\s*$/,'');
+    if(!s)return{ok:false,msg:'Escreva uma consulta para começar.'};
+    if(/^(create|merge|update|delete|insert)\b/i.test(s)){
+      var est0=estimateBytes(s);
+      return{ok:true,bytes:est0.bytes,msg:'Comando válido.'};
+    }
+    var p=new Parser(tokenize(s));
+    var sel=parseSelect(p);
+    if(p.peek().t!=='eof')throw new Error('Unexpected token "'+p.peek().v+'"');
+    /* valida tabelas */
+    (function checkFrom(x){
+      Object.keys(x.ctes||{}).forEach(function(k){checkFrom(x.ctes[k])});
+      var refs=[];if(x.from)refs.push(x.from);x.joins.forEach(function(j){refs.push(j.ref)});
+      refs.forEach(function(r){
+        if(r.subquery){checkFrom(r.subquery);return}
+        var short=r.ref.split('.').pop().toLowerCase();
+        if(x.ctes&&x.ctes[short])return;
+        resolveTable(r.ref);
+      });
+      if(x.union)checkFrom(x.union);
+    })(sel);
+    var est=estimateBytes(s);
+    return{ok:true,bytes:est.bytes,partitionFilter:est.partitionFilter,selectStar:est.selectStar};
+  }catch(e){return{ok:false,msg:e.message}}
+}
+/* ===== ENGINE END ===== */
+
+/* ===== TAREFAS ===== */
+var TRACKS=['Rotina diária','Semanal','Fechamento mensal','Incidentes','Projetos'];
+function has(s,sub){return s.indexOf(sub)>=0}
+var TASKS=[
+{id:1,track:0,xp:10,title:'Explorar o dataset e a tabela de pedidos',scenario:'Primeiro dia no time. Antes de consultar qualquer coisa, você precisa conhecer o terreno: quais datasets existem e qual é o esquema da tabela principal.',steps:['No Explorador (à esquerda), clique na tabela pedidos.','Veja as colunas, tipos e a aba Detalhes (particionamento).'],hint:'A tabela pedidos fica no dataset loja_analytics.',note:'No trabalho real, 90% dos erros de consulta nascem de não conhecer o esquema. INFORMATION_SCHEMA e a aba de esquema são seus melhores amigos.',check:function(e){return e.type==='explore'&&e.table==='pedidos'}},
+{id:2,track:0,xp:10,title:'Primeira consulta: espiar os pedidos',scenario:'O gerente quer ver “como são os dados”. Rode uma consulta simples trazendo poucas linhas da tabela de pedidos.',steps:['Clique em “Inserir consulta” para carregar o SQL no editor.','Execute com o botão ▶ ou Ctrl+Enter.'],hint:'LIMIT 10 evita trazer a tabela inteira para a tela.',note:'SELECT com LIMIT é o “oi” do BigQuery. Mas atenção: LIMIT não reduz bytes processados — ele só limita o retorno.',query:"SELECT pedido_id, cliente_id, data_pedido, canal, status, valor\nFROM `loja-analytics.loja_analytics.pedidos`\nORDER BY data_pedido DESC\nLIMIT 10",check:function(e){return e.type==='run'&&has(e.lower,'pedidos')&&has(e.lower,'limit')}},
+{id:3,track:0,xp:15,title:'Filtrar só pedidos concluídos',scenario:'A receita oficial só conta pedido concluído. Filtre a tabela pelo status para não inflar os números com cancelamentos.',steps:['Insira a consulta e observe o WHERE.','Execute e confira se todos os status são “concluido”.'],hint:"status = 'concluido' (sem acento, como está gravado).",note:'Filtrar status é o erro clássico de quem chega: sem isso, cancelado e reembolsado entram na receita e o número não bate com o financeiro.',query:"SELECT pedido_id, data_pedido, canal, status, valor\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nORDER BY data_pedido DESC\nLIMIT 20",check:function(e){return e.type==='run'&&has(e.lower,"status = 'concluido'")}},
+{id:4,track:0,xp:15,title:'Execução de teste: quanto isso custa?',scenario:'Antes de rodar uma consulta pesada, o time confere o custo. Faça uma execução de teste (dry run) e veja os bytes estimados.',steps:['Com qualquer consulta no editor, clique em “Execução de teste”.','Leia os bytes processados e o custo estimado.'],hint:'O botão fica ao lado de Executar, acima do editor.',note:'BigQuery cobra por bytes processados (US$ 6,25/TB, com 1 TB grátis/mês). Dry run é o hábito que separa quem controla custo de quem recebe susto na fatura.',check:function(e){return e.type==='dry_run'}},
+{id:5,track:0,xp:10,title:'Salvar a consulta do dia',scenario:'A consulta de pedidos concluídos vai ser pedida toda semana. Salve com um nome claro para reaproveitar.',steps:['Clique em “Salvar consulta” acima do editor.','Dê um nome como “Pedidos concluídos” e confirme.'],hint:'Consultas salvas ficam na aba “Consultas salvas” dos resultados.',note:'Nomear bem é documentação: “receita_canal_mensal” se acha em segundos; “consulta_final_v3_agora_vai” não.',check:function(e){return e.type==='save_query'}},
+{id:6,track:1,xp:20,title:'Receita por canal de venda',scenario:'Reunião semanal: qual canal traz mais receita? Agrupe os pedidos concluídos por canal somando o valor.',steps:['Insira a consulta com GROUP BY canal.','Execute e veja o ranking de canais.','Confira também a aba Gráfico.'],hint:'SUM(valor) com GROUP BY canal; ORDER BY receita DESC ordena o ranking.',note:'GROUP BY + SUM é o pão com manteiga do analista. Repare que a consulta de exemplo da tela inicial já fazia isso.',query:"SELECT\n  canal,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(valor), 2) AS receita\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nGROUP BY canal\nORDER BY receita DESC",check:function(e){return e.type==='run'&&has(e.lower,'group by')&&has(e.lower,'canal')&&has(e.lower,'sum(')}},
+{id:7,track:1,xp:25,title:'Top clientes: JOIN com cadastro',scenario:'Marketing quer os 10 clientes que mais compraram, com nome e cidade. Os pedidos só têm cliente_id — hora do JOIN.',steps:['Insira a consulta com JOIN entre pedidos e clientes.','Execute e veja quem são os top clientes.'],hint:'JOIN ... ON p.cliente_id = c.cliente_id liga as duas tabelas.',note:'JOIN é onde o SQL vira análise de negócio. Cuidado com duplicação: se a tabela da direita tiver chaves repetidas, a soma infla sem avisar.',query:"SELECT\n  c.nome,\n  c.cidade,\n  c.estado,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(p.valor), 2) AS total_comprado\nFROM `loja-analytics.loja_analytics.pedidos` AS p\nJOIN `loja-analytics.loja_analytics.clientes` AS c\n  ON p.cliente_id = c.cliente_id\nWHERE p.status = 'concluido'\nGROUP BY c.nome, c.cidade, c.estado\nORDER BY total_comprado DESC\nLIMIT 10",check:function(e){return e.type==='run'&&e.joins>=1&&has(e.lower,'clientes')}},
+{id:8,track:1,xp:20,title:'Funil de eventos do site',scenario:'Produto quer saber quantos clientes únicos chegam em cada etapa: visita, carrinho, checkout e compra.',steps:['Insira a consulta sobre a tabela eventos (dataset marketing).','Execute e compare os clientes únicos por tipo de evento.'],hint:'COUNT(DISTINCT cliente_id) conta pessoas, não eventos.',note:'Contar eventos ≠ contar pessoas. No funil, DISTINCT é o que impede um usuário hiperativo de distorcer a conversão.',query:"SELECT\n  tipo_evento,\n  COUNT(*) AS eventos,\n  COUNT(DISTINCT cliente_id) AS clientes_unicos\nFROM `loja-analytics.marketing.eventos`\nGROUP BY tipo_evento\nORDER BY clientes_unicos DESC",check:function(e){return e.type==='run'&&has(e.lower,'eventos')&&has(e.lower,'count(distinct')}},
+{id:9,track:1,xp:15,title:'Ticket médio por canal',scenario:'Qual canal tem o maior ticket médio? Calcule a média do valor dos pedidos concluídos, arredondada.',steps:['Insira a consulta com AVG e ROUND.','Execute e compare os canais.'],hint:'ROUND(AVG(valor), 2) deixa o resultado legível para o relatório.',note:'Ticket médio = receita ÷ pedidos. AVG faz isso direto — mas só sobre os pedidos que passaram no WHERE.',query:"SELECT\n  canal,\n  COUNT(*) AS pedidos,\n  ROUND(AVG(valor), 2) AS ticket_medio,\n  ROUND(MAX(valor), 2) AS maior_pedido\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nGROUP BY canal\nORDER BY ticket_medio DESC",check:function(e){return e.type==='run'&&has(e.lower,'avg(')}},
+{id:10,track:1,xp:10,title:'Exportar resultado em CSV',scenario:'O time comercial pediu a tabela em planilha. Exporte o resultado da última consulta em CSV.',steps:['Execute qualquer consulta.','Clique em “Exportar CSV” no canto dos resultados.'],hint:'O botão só habilita depois de uma consulta com resultado.',note:'CSV é a ponte com o Excel/Power BI. Em produção, prefira tabela destino ou conexão direta — export manual envelhece rápido.',check:function(e){return e.type==='export_csv'}},
+{id:11,track:2,xp:25,title:'Receita mês a mês',scenario:'Fechamento: a diretoria quer a evolução mensal da receita. Agrupe os pedidos pela data truncada no mês.',steps:['Insira a consulta com DATE_TRUNC(data_pedido, MONTH).','Execute e veja outubro, novembro e dezembro.'],hint:'DATE_TRUNC transforma qualquer dia no primeiro dia do mês dele.',note:'DATE_TRUNC é a ferramenta padrão de série temporal no BigQuery. Combinado com ORDER BY mes, vira gráfico em segundos.',query:"SELECT\n  DATE_TRUNC(data_pedido, MONTH) AS mes,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(valor), 2) AS receita\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nGROUP BY mes\nORDER BY mes",check:function(e){return e.type==='run'&&has(e.lower,'date_trunc')}},
+{id:12,track:2,xp:25,title:'Criar a tabela resumo_mensal',scenario:'Para o Power BI não recalcular tudo toda vez, materialize o resumo mensal numa tabela própria com CREATE TABLE AS SELECT.',steps:['Insira a consulta CREATE OR REPLACE TABLE.','Execute e confira a nova tabela no Explorador.'],hint:'CTAS = Create Table As Select. O resultado da consulta vira tabela.',note:'Materializar resumo é o começo de um data mart: consulta pesada roda uma vez, o dashboard lê a tabela pronta.',query:"CREATE OR REPLACE TABLE `loja-analytics.loja_analytics.resumo_mensal` AS\nSELECT\n  DATE_TRUNC(data_pedido, MONTH) AS mes,\n  canal,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(valor), 2) AS receita\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nGROUP BY mes, canal",check:function(e){return e.type==='run'&&e.metaType==='create_table'}},
+{id:13,track:2,xp:20,title:'Criar a view vw_receita_canal',scenario:'Diferente da tabela, a view guarda só a consulta e sempre lê o dado atual. Crie a view de receita por canal para o time.',steps:['Insira a consulta CREATE OR REPLACE VIEW.','Execute e localize a view no Explorador.'],hint:'View não ocupa armazenamento; ela executa a consulta a cada leitura.',note:'View = lógica compartilhada e sempre atualizada. Tabela = dado congelado e leitura barata. Escolher entre as duas é decisão de arquitetura.',query:"CREATE OR REPLACE VIEW `loja-analytics.loja_analytics.vw_receita_canal` AS\nSELECT\n  canal,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(valor), 2) AS receita,\n  ROUND(AVG(valor), 2) AS ticket_medio\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\nGROUP BY canal",check:function(e){return e.type==='run'&&e.metaType==='create_view'}},
+{id:14,track:2,xp:20,title:'Inventário com INFORMATION_SCHEMA',scenario:'Auditoria: liste as tabelas do dataset com linhas e tamanho, sem clicar uma por uma.',steps:['Insira a consulta ao INFORMATION_SCHEMA.TABLES.','Execute e veja o inventário completo.'],hint:'INFORMATION_SCHEMA é o catálogo de metadados do BigQuery.',note:'Metadado também é dado: INFORMATION_SCHEMA responde “o que existe, quanto ocupa e quando mudou” em uma consulta só.',query:"SELECT table_schema, table_name, table_type, row_count, size_gb\nFROM `loja-analytics.loja_analytics.INFORMATION_SCHEMA.TABLES`\nORDER BY size_gb DESC",check:function(e){return e.type==='run'&&has(e.lower,'information_schema')}},
+{id:15,track:2,xp:25,title:'Usar a partição: só dezembro',scenario:'A tabela pedidos é particionada por data_pedido. Filtrando pela coluna de partição, o BigQuery lê só os pedaços necessários — e cobra menos.',steps:['Insira a consulta com filtro data_pedido >= 2026-12-01.','Execute e compare os bytes com uma consulta sem filtro de data.'],hint:'O filtro precisa ser direto na coluna de partição, sem função em volta.',note:'Partition pruning: filtrar pela partição pode cortar 90% dos bytes. Envolver a coluna em função (ex.: EXTRACT) quebra o truque.',query:"SELECT\n  canal,\n  COUNT(*) AS pedidos,\n  ROUND(SUM(valor), 2) AS receita_dezembro\nFROM `loja-analytics.loja_analytics.pedidos`\nWHERE status = 'concluido'\n  AND data_pedido >= '2026-12-01'\nGROUP BY canal\nORDER BY receita_dezembro DESC",check:function(e){return e.type==='run'&&e.partitionFilter&&has(e.lower,'pedidos')}},
+{id:16,track:3,xp:30,title:'Incidente: a consulta que queimou o orçamento',scenario:'Alguém rodou SELECT * sem filtro na tabela de eventos e a fatura pulou. Reescreva do jeito certo: só as colunas necessárias, com filtro de partição e agregação.',steps:['Insira a consulta otimizada.','Execute e confira os bytes processados nos Detalhes da execução.'],hint:'Nada de SELECT *: liste colunas e filtre data_evento.',note:'As três regras de custo: (1) nunca SELECT *, (2) filtre a partição, (3) agregue no banco, não na planilha. Isso derruba a conta em ordem de grandeza.',query:"SELECT\n  tipo_evento,\n  COUNT(*) AS eventos\nFROM `loja-analytics.marketing.eventos`\nWHERE data_evento >= '2026-12-01'\nGROUP BY tipo_evento\nORDER BY eventos DESC",check:function(e){return e.type==='run'&&!e.selectStar&&e.partitionFilter&&has(e.lower,'group by')}},
+{id:17,track:3,xp:30,title:'Incidente: pedidos duplicados',scenario:'O financeiro notou receita maior que o extrato. Suspeita: pedido_id duplicado na tabela. Encontre os IDs repetidos.',steps:['Insira a consulta com GROUP BY pedido_id e HAVING COUNT(*) > 1.','Execute e veja quais IDs estão duplicados.'],hint:'HAVING filtra depois do agrupamento; WHERE filtra antes.',note:'Duplicado é o bug silencioso nº 1 em dados. HAVING COUNT(*) > 1 é o detector padrão — guarde esse padrão.',query:"SELECT\n  pedido_id,\n  COUNT(*) AS ocorrencias,\n  ROUND(SUM(valor), 2) AS valor_somado\nFROM `loja-analytics.loja_analytics.pedidos`\nGROUP BY pedido_id\nHAVING COUNT(*) > 1\nORDER BY ocorrencias DESC",check:function(e){return e.type==='run'&&has(e.lower,'having')}},
+{id:18,track:3,xp:25,title:'Incidente: clientes sem e-mail',scenario:'A campanha de e-mail falhou para parte da base. Quantifique quantos clientes estão sem e-mail cadastrado.',steps:['Insira a consulta com COUNTIF(email IS NULL).','Execute e veja o tamanho do problema.'],hint:'COUNTIF conta só as linhas onde a condição é verdadeira.',note:'NULL não é zero nem vazio — é ausência. COUNTIF(... IS NULL) é a forma idiomática de medir qualidade de cadastro no BigQuery.',query:"SELECT\n  COUNT(*) AS total_clientes,\n  COUNTIF(email IS NULL) AS sem_email,\n  ROUND(COUNTIF(email IS NULL) / COUNT(*) * 100, 1) AS pct_sem_email\nFROM `loja-analytics.loja_analytics.clientes`",check:function(e){return e.type==='run'&&(has(e.lower,'is null')||has(e.lower,'countif'))}},
+{id:19,track:3,xp:25,title:'Incidente: corrigir o erro da consulta',scenario:'Um colega deixou uma consulta quebrada (nome de tabela com erro de digitação). Rode, leia o erro, corrija e rode de novo.',steps:['Insira a consulta quebrada e execute para ver o erro.','Corrija “pedidoss” para “pedidos” no editor.','Execute novamente até funcionar.'],hint:'A mensagem “Table not found” aponta exatamente o nome errado.',note:'Ler a mensagem de erro até o fim resolve metade dos incidentes. O BigQuery costuma dizer o quê e onde — o resto é atenção.',query:"SELECT pedido_id, data_pedido, valor\nFROM `loja-analytics.loja_analytics.pedidoss`\nORDER BY data_pedido DESC\nLIMIT 10",check:function(e){return e.type==='run'&&has(e.lower,'pedidos')&&(e.hadError||e.loadedTask===19)}},
+{id:20,track:3,xp:30,title:'Incidente: limpar pendentes antigos',scenario:'Pedidos pendentes de outubro nunca vão ser pagos. Atualize o status deles para cancelado com um UPDATE cirúrgico.',steps:['Insira o UPDATE com WHERE bem específico.','Execute e veja quantas linhas foram atualizadas.'],hint:'UPDATE sem WHERE atualiza a tabela inteira. Confira o filtro duas vezes.',note:'DML no BigQuery tem custo e limite de uso — não é banco transacional. Para correções em massa, muita gente prefere recriar a tabela com CTAS.',query:"UPDATE `loja-analytics.loja_analytics.pedidos`\nSET status = 'cancelado'\nWHERE status = 'pendente'\n  AND data_pedido < '2026-11-01'",check:function(e){return e.type==='run'&&e.metaType==='dml'}},
+{id:21,track:4,xp:30,title:'Projeto: CTE para clientes VIP',scenario:'Estruture a análise em etapas com WITH: primeiro some as compras por cliente, depois filtre quem passou de R$ 3.000.',steps:['Insira a consulta com CTE (WITH compras AS ...).','Execute e veja os clientes VIP.'],hint:'CTE deixa a consulta legível como um passo a passo nomeado.',note:'CTE é o que separa SQL de analista júnior de SQL de pleno: cada etapa tem nome, dá para testar isolada e o próximo que ler entende.',query:"WITH compras AS (\n  SELECT cliente_id, COUNT(*) AS pedidos, ROUND(SUM(valor), 2) AS total\n  FROM `loja-analytics.loja_analytics.pedidos`\n  WHERE status = 'concluido'\n  GROUP BY cliente_id\n)\nSELECT c.nome, c.segmento, compras.pedidos, compras.total\nFROM compras\nJOIN `loja-analytics.loja_analytics.clientes` AS c\n  ON c.cliente_id = compras.cliente_id\nWHERE compras.total > 3000\nORDER BY compras.total DESC\nLIMIT 15",check:function(e){return e.type==='run'&&has(e.lower,'with ')}},
+{id:22,track:4,xp:35,title:'Projeto: variação mensal com LAG',scenario:'A diretoria quer saber se a receita cresceu em relação ao mês anterior. Use a window function LAG sobre a série mensal.',steps:['Insira a consulta com CTE mensal + LAG(receita).','Execute e compare receita e mês anterior.'],hint:'LAG olha a linha anterior dentro da janela ordenada por mês.',note:'Window functions calculam sem colapsar linhas — é assim que se faz ranking, acumulado e variação período a período em SQL moderno.',query:"WITH mensal AS (\n  SELECT\n    DATE_TRUNC(data_pedido, MONTH) AS mes,\n    ROUND(SUM(valor), 2) AS receita\n  FROM `loja-analytics.loja_analytics.pedidos`\n  WHERE status = 'concluido'\n  GROUP BY mes\n)\nSELECT\n  mes,\n  receita,\n  LAG(receita) OVER (ORDER BY mes) AS receita_mes_anterior\nFROM mensal\nORDER BY mes",check:function(e){return e.type==='run'&&(has(e.lower,'lag(')||has(e.lower,'rank(')||has(e.lower,'row_number('))}},
+{id:23,track:4,xp:30,title:'Projeto: catálogo por categoria com ARRAY_AGG',scenario:'Monte um resumo do catálogo: para cada categoria, a lista de produtos e o preço médio.',steps:['Insira a consulta com ARRAY_AGG(nome).','Execute e veja as listas por categoria.'],hint:'ARRAY_AGG junta os valores do grupo numa lista só.',note:'ARRAY e STRUCT são o superpoder do BigQuery frente a bancos clássicos: dados aninhados sem precisar de JOIN para tudo.',query:"SELECT\n  categoria,\n  COUNT(*) AS produtos,\n  ROUND(AVG(preco), 2) AS preco_medio,\n  ARRAY_AGG(nome) AS lista_produtos\nFROM `loja-analytics.loja_analytics.produtos`\nGROUP BY categoria\nORDER BY produtos DESC",check:function(e){return e.type==='run'&&has(e.lower,'array_agg')}},
+{id:24,track:4,xp:35,title:'Projeto: MERGE para sincronizar clientes',scenario:'Chegou uma carga nova de clientes: quem já existe atualiza, quem é novo entra. Isso é trabalho para o MERGE (upsert).',steps:['Insira o comando MERGE completo.','Execute e veja quantas linhas foram atualizadas/inseridas.'],hint:'WHEN MATCHED = já existe; WHEN NOT MATCHED = é novo.',note:'MERGE é a base de carga incremental em warehouse: em vez de recarregar tudo, você sincroniza só o que mudou.',query:"MERGE INTO `loja-analytics.loja_analytics.clientes` AS destino\nUSING `loja-analytics.loja_analytics.clientes_novos` AS origem\nON destino.cliente_id = origem.cliente_id\nWHEN MATCHED THEN\n  UPDATE SET destino.email = origem.email, destino.segmento = origem.segmento\nWHEN NOT MATCHED THEN\n  INSERT (cliente_id, nome, email, cidade, estado, segmento)\n  VALUES (origem.cliente_id, origem.nome, origem.email, origem.cidade, origem.estado, origem.segmento)",check:function(e){return e.type==='run'&&e.metaType==='merge'}},
+{id:25,track:4,xp:25,title:'Projeto: agendar a consulta mensal',scenario:'O resumo mensal precisa rodar sozinho todo dia 1º. Crie um agendamento para a consulta atual.',steps:['Clique em “Agendar” acima do editor.','Defina nome e frequência e confirme.'],hint:'Agendamentos ficam na aba “Agendamentos” dos resultados.',note:'Consulta agendada é o degrau entre “análise manual” e “pipeline”. Em produção, o passo seguinte costuma ser orquestrar com Airflow/dbt.',check:function(e){return e.type==='schedule'}},
+{id:26,track:4,xp:50,title:'Projeto final: receita por categoria e canal',scenario:'Entrega final do trimestre: receita de dezembro por categoria de produto e canal, ligando pedidos, itens e produtos — com filtro de partição para não queimar orçamento.',steps:['Insira a consulta com dois JOINs e filtro de data.','Execute e confira o resultado e os bytes processados.'],hint:'pedidos → itens_pedido → produtos; a receita vem de quantidade × preco_unitario.',note:'Isso é uma consulta de verdade de entrevista: três tabelas, agregação, filtro de partição e leitura de negócio. Se você explica cada linha, está pronto para a vaga.',query:"SELECT\n  pr.categoria,\n  p.canal,\n  COUNT(DISTINCT p.pedido_id) AS pedidos,\n  SUM(i.quantidade) AS itens_vendidos,\n  ROUND(SUM(i.quantidade * i.preco_unitario), 2) AS receita\nFROM `loja-analytics.loja_analytics.pedidos` AS p\nJOIN `loja-analytics.loja_analytics.itens_pedido` AS i\n  ON i.pedido_id = p.pedido_id\nJOIN `loja-analytics.loja_analytics.produtos` AS pr\n  ON pr.produto_id = i.produto_id\nWHERE p.status = 'concluido'\n  AND p.data_pedido >= '2026-12-01'\nGROUP BY pr.categoria, p.canal\nORDER BY receita DESC",check:function(e){return e.type==='run'&&e.joins>=2&&has(e.lower,'group by')&&e.partitionFilter}}
+];
+
+/* ===== UI ===== */
+var $=function(id){return document.getElementById(id)};
+var LS_KEY='simulador-bigquery-v1';
+var state={done:{},saved:[],jobs:[],schedules:[]};
+try{var savedState=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(savedState)state=Object.assign(state,savedState)}catch(e){}
+function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
+var lastResult=null,lastMeta=null,hadError=false,loadedTask=null,openTask=null,trackFilter=-1,currentTable=null,tableTab='schema',resultTab='results';
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtVal(v){
+  if(v===null||v===undefined)return'<span style="color:#9aa0a6">null</span>';
+  if(typeof v==='number')return Number.isInteger(v)?v.toLocaleString('pt-BR'):v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return esc(v);
+}
+var toastTimer=null;
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},3600)}
+
+/* --- progresso / tarefas --- */
+function totalXP(){return TASKS.reduce(function(s,t){return s+(state.done[t.id]?t.xp:0)},0)}
+function level(xp){return xp>=600?'Especialista':xp>=420?'Avançado':xp>=260?'Intermediário':xp>=120?'Básico':'Iniciante'}
+function emit(ev){
+  ev.hadError=hadError;ev.loadedTask=loadedTask;
+  var newly=[];
+  TASKS.forEach(function(t){
+    if(state.done[t.id])return;
+    var ok=false;try{ok=t.check(ev)}catch(e){}
+    if(ok){state.done[t.id]=true;newly.push(t)}
+  });
+  if(newly.length){
+    persist();renderTasks();renderStats();
+    var t=newly[newly.length-1];
+    var doneCount=Object.keys(state.done).length;
+    toast(doneCount>=26?'🏆 Todas as 26 tarefas concluídas! Você dominou o BigQuery.':'✅ Tarefa concluída: '+t.title+' (+'+t.xp+' XP)');
+  }
+}
+function renderStats(){
+  var xp=totalXP(),done=Object.keys(state.done).length;
+  $('xpStat').textContent=xp+' XP';
+  $('taskStat').textContent=done+'/26 tarefas';
+  $('levelStat').textContent='Nível: '+level(xp);
+  $('progressFill').style.width=(done/26*100)+'%';
+  $('progressLabel').textContent=done+' de 26 tarefas · '+xp+' de '+TASKS.reduce(function(s,t){return s+t.xp},0)+' XP';
+}
+function renderTrackFilters(){
+  var html='<button class="chip'+(trackFilter===-1?' on':'')+'" data-track="-1" type="button">Todas</button>';
+  TRACKS.forEach(function(name,i){
+    var total=TASKS.filter(function(t){return t.track===i}).length;
+    var done=TASKS.filter(function(t){return t.track===i&&state.done[t.id]}).length;
+    html+='<button class="chip'+(trackFilter===i?' on':'')+'" data-track="'+i+'" type="button">'+esc(name)+' '+done+'/'+total+'</button>';
+  });
+  $('trackFilters').innerHTML=html;
+  Array.prototype.forEach.call($('trackFilters').querySelectorAll('.chip'),function(b){
+    b.onclick=function(){trackFilter=parseInt(b.getAttribute('data-track'),10);renderTasks()};
+  });
+}
+function renderTasks(){
+  renderTrackFilters();
+  var html='';
+  TASKS.forEach(function(t){
+    if(trackFilter!==-1&&t.track!==trackFilter)return;
+    var done=!!state.done[t.id],open=openTask===t.id;
+    html+='<div class="task'+(done?' done':'')+'">'
+      +'<button class="task-h" data-task="'+t.id+'" type="button" aria-expanded="'+open+'">'
+      +'<span class="check">'+(done?'✓':'')+'</span>'
+      +'<span><b>'+t.id+'. '+esc(t.title)+'</b><small>'+esc(TRACKS[t.track])+'</small></span>'
+      +'<span class="xp">'+t.xp+' XP</span></button>';
+    if(open){
+      html+='<div class="task-b"><p style="margin:0">'+esc(t.scenario)+'</p><ol>'
+        +t.steps.map(function(s){return'<li>'+esc(s)+'</li>'}).join('')+'</ol>'
+        +'<div class="hint" id="hint-'+t.id+'">💡 '+esc(t.hint)+'</div>'
+        +'<div class="note"><b>No trabalho real:</b> '+esc(t.note)+'</div>'
+        +'<div class="row">'
+        +(t.query?'<button class="btn small primary" data-insert="'+t.id+'" type="button">Inserir consulta</button>':'')
+        +'<button class="btn small" data-hint="'+t.id+'" type="button">Ver dica</button>'
+        +'</div></div>';
+    }
+    html+='</div>';
+  });
+  $('taskList').innerHTML=html||'<p style="color:var(--mut)">Nenhuma tarefa nesta trilha.</p>';
+  Array.prototype.forEach.call($('taskList').querySelectorAll('[data-task]'),function(b){
+    b.onclick=function(){var id=parseInt(b.getAttribute('data-task'),10);openTask=openTask===id?null:id;renderTasks()};
+  });
+  Array.prototype.forEach.call($('taskList').querySelectorAll('[data-insert]'),function(b){
+    b.onclick=function(){
+      var t=TASKS.filter(function(x){return x.id===parseInt(b.getAttribute('data-insert'),10)})[0];
+      loadedTask=t.id;
+      $('sqlEditor').value=t.query;syncEditor();validateBar();
+      $('sqlEditor').focus();
+      toast('Consulta da tarefa '+t.id+' inserida no editor. Agora execute ▶');
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+  });
+  Array.prototype.forEach.call($('taskList').querySelectorAll('[data-hint]'),function(b){
+    b.onclick=function(){var h=$('hint-'+b.getAttribute('data-hint'));if(h)h.style.display='block'};
+  });
+}
+
+/* --- explorador --- */
+function allTables(){
+  var out=Object.keys(TABLE_META).map(function(n){return{name:n,dataset:TABLE_META[n].dataset,meta:TABLE_META[n],rows:DATA[n]}});
+  Object.keys(EXTRA_TABLES).forEach(function(n){out.push({name:n,dataset:EXTRA_TABLES[n].dataset,meta:{sizeGB:0.02,partition:null,cluster:null,desc:EXTRA_TABLES[n].view?'View criada por você':'Tabela criada por você'},rows:EXTRA_TABLES[n].rows,view:EXTRA_TABLES[n].view})});
+  return out;
+}
+function renderExplorer(){
+  var q=($('explorerSearch').value||'').toLowerCase();
+  var datasets={};
+  allTables().forEach(function(t){if(q&&t.name.indexOf(q)<0&&t.dataset.indexOf(q)<0)return;(datasets[t.dataset]=datasets[t.dataset]||[]).push(t)});
+  var html='';
+  Object.keys(datasets).sort().forEach(function(ds){
+    html+='<div class="ds"><div class="ds-name">▦ '+esc(ds)+'</div>';
+    datasets[ds].forEach(function(t){
+      html+='<button class="tbl'+(currentTable===t.name?' active':'')+'" data-table="'+esc(t.name)+'" type="button"><span>'+(t.view?'◈':'▤')+'</span>'+esc(t.name)
+        +(t.meta.partition?'<span class="tag">particionada</span>':t.view?'<span class="tag">view</span>':'')+'</button>';
+    });
+    html+='</div>';
+  });
+  $('explorerTree').innerHTML=html||'<p style="color:var(--mut);padding:0 6px">Nada encontrado.</p>';
+  Array.prototype.forEach.call($('explorerTree').querySelectorAll('[data-table]'),function(b){
+    b.onclick=function(){openTable(b.getAttribute('data-table'))};
+  });
+}
+function openTable(name){
+  currentTable=name;tableTab='schema';
+  renderExplorer();renderTableCard();
+  emit({type:'explore',table:name});
+}
+function renderTableCard(){
+  var t=allTables().filter(function(x){return x.name===currentTable})[0];
+  if(!t){$('tableCard').hidden=true;return}
+  $('tableCard').hidden=false;
+  $('tableTitle').textContent=t.dataset+'.'+t.name;
+  $('tableSub').textContent=t.meta.desc||'';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ttab]'),function(b){b.classList.toggle('on',b.getAttribute('data-ttab')===tableTab)});
+  var body=$('tableBody');
+  if(tableTab==='schema'){
+    body.innerHTML='<div class="results"><table class="grid"><thead><tr><th>#</th><th>Nome do campo</th><th>Tipo</th><th>Modo</th></tr></thead><tbody>'
+      +schemaOf(t.rows).map(function(c,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(c.name)+'</td><td class="schema-type">'+c.type+'</td><td>NULLABLE</td></tr>'}).join('')
+      +'</tbody></table></div>';
+  }else if(tableTab==='preview'){
+    body.innerHTML=gridHTML(t.rows.slice(0,15),t.rows.length?Object.keys(t.rows[0]):[])+'<p style="padding:0 14px 12px;color:var(--mut)">Prévia das primeiras 15 de '+t.rows.length.toLocaleString('pt-BR')+' linhas.</p>';
+  }else{
+    body.innerHTML='<div class="meta-grid">'
+      +metaItem('ID da tabela','loja-analytics:'+t.dataset+'.'+t.name)
+      +metaItem('Localização','southamerica-east1')
+      +metaItem('Linhas',t.rows.length.toLocaleString('pt-BR'))
+      +metaItem('Tamanho lógico',fmtBytes(t.meta.sizeGB*1e9))
+      +metaItem('Particionamento',t.meta.partition?('Por '+t.meta.partition+' (dia)'):'Nenhum')
+      +metaItem('Clustering',t.meta.cluster||'Nenhum')
+      +metaItem('Tipo',t.view?'VIEW':'TABLE')
+      +metaItem('Expiração','Nunca')
+      +'</div>';
+  }
+}
+function metaItem(k,v){return'<div class="meta"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>'}
+function gridHTML(rows,cols){
+  if(!rows.length)return'<div class="empty">A consulta retornou 0 linhas.</div>';
+  return'<div class="results"><table class="grid"><thead><tr>'+cols.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'
+    +rows.slice(0,200).map(function(r){return'<tr>'+cols.map(function(c){return'<td>'+fmtVal(r[c])+'</td>'}).join('')+'</tr>'}).join('')
+    +'</tbody></table></div>'+(rows.length>200?'<p style="padding:0 14px 12px;color:var(--mut)">Mostrando 200 de '+rows.length.toLocaleString('pt-BR')+' linhas.</p>':'');
+}
+
+/* --- editor --- */
+var KEYWORDS=/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|OFFSET|JOIN|LEFT|INNER|ON|AS|AND|OR|NOT|IN|LIKE|BETWEEN|IS NULL|IS|NULL|DISTINCT|WITH|CREATE|REPLACE|TABLE|VIEW|UPDATE|SET|DELETE|INSERT|INTO|VALUES|MERGE|USING|WHEN|MATCHED|THEN|CASE|END|ELSE|OVER|PARTITION BY|DESC|ASC|UNION ALL|QUALIFY)\b/g;
+function highlight(sql){
+  var h=esc(sql);
+  h=h.replace(/(--[^\n]*)/g,'<span class="cm">$1</span>');
+  h=h.replace(/(&#39;|')([^'\n]*)(')/g,'<span class="str">\'$2\'</span>');
+  h=h.replace(/\b(COUNT|SUM|AVG|MIN|MAX|ROUND|COUNTIF|ARRAY_AGG|STRING_AGG|DATE_TRUNC|EXTRACT|LAG|LEAD|RANK|ROW_NUMBER|COALESCE|SAFE_DIVIDE|UPPER|LOWER|CAST)\b(?=\s*\()/g,'<span class="fn">$1</span>');
+  h=h.replace(KEYWORDS,'<span class="kw">$1</span>');
+  h=h.replace(/\b(\d+\.?\d*)\b/g,'<span class="num">$1</span>');
+  return h+'\n';
+}
+function syncEditor(){
+  var ed=$('sqlEditor');
+  $('highlight').innerHTML=highlight(ed.value);
+  $('highlight').scrollTop=ed.scrollTop;$('highlight').scrollLeft=ed.scrollLeft;
+  var lines=ed.value.split('\n').length,nos='';
+  for(var i=1;i<=lines;i++)nos+=i+'<br>';
+  $('lineNos').innerHTML=nos;
+  $('lineNos').scrollTop=ed.scrollTop;
+}
+function validateBar(){
+  var sql=$('sqlEditor').value;
+  var v=validateSQL(sql);
+  var bar=$('validBar');
+  if(!sql.trim()){bar.innerHTML='<span class="cost">Escreva uma consulta ou insira uma a partir das tarefas guiadas →</span>';return}
+  if(v.ok){
+    var cost=costUSD(v.bytes);
+    bar.innerHTML='<span class="ok">✓ Consulta válida</span><span class="cost">Esta consulta processará <b>'+fmtBytes(v.bytes)+'</b> ao ser executada · custo estimado US$ '+cost.toFixed(4)+(v.bytes===0?'':' (dentro do 1 TB grátis mensal)')+'</span>'
+      +(v.selectStar?'<span style="color:var(--amber);font-weight:500">⚠ SELECT * lê todas as colunas — prefira listar só as necessárias.</span>':'')
+      +(v.partitionFilter?'<span style="color:var(--green)">Filtro de partição detectado: leitura reduzida. 🎉</span>':'');
+  }else{
+    bar.innerHTML='<span class="err">✕ '+esc(v.msg)+'</span>';
+  }
+}
+
+/* --- execução --- */
+function addJob(sql,status,bytes,rows){
+  state.jobs.unshift({id:'job_'+Math.random().toString(36).slice(2,9),sql:sql.slice(0,120),status:status,bytes:bytes,rows:rows,at:new Date().toLocaleTimeString('pt-BR')});
+  state.jobs=state.jobs.slice(0,30);persist();
+}
+function runQuery(){
+  var sql=$('sqlEditor').value;
+  var started=Date.now();
+  try{
+    var res=runSQL(sql);
+    var elapsed=Math.max(180,Date.now()-started+ri(220,1400));
+    lastResult=res;lastMeta=res.meta;lastMeta.elapsed=elapsed;lastMeta.sql=sql;
+    $('exportBtn').disabled=!res.rows.length;
+    addJob(sql,'concluído',res.meta.bytes,res.rows.length);
+    if(res.meta.type==='create_table'||res.meta.type==='create_view')renderExplorer();
+    resultTab='results';renderResults();
+    emit({type:'run',lower:res.meta.lower,joins:res.meta.joins,partitionFilter:res.meta.partitionFilter,selectStar:res.meta.selectStar,metaType:res.meta.type,bytes:res.meta.bytes});
+    if(res.message)toast(res.message);
+  }catch(e){
+    hadError=true;
+    lastResult=null;lastMeta=null;
+    $('exportBtn').disabled=true;
+    addJob(sql,'erro',0,0);
+    resultTab='results';
+    $('resultBody').innerHTML='<div class="errbox">'+esc(e.message)+'</div><p style="padding:0 14px 14px;color:var(--mut)">Confira nomes de tabela e coluna no Explorador e tente de novo. Erro faz parte do processo — é assim que se aprende.</p>';
+    syncResultTabs();
+  }
+}
+function dryRun(){
+  var sql=$('sqlEditor').value;
+  var v=validateSQL(sql);
+  if(!v.ok){toast('✕ '+v.msg);return}
+  var cost=costUSD(v.bytes);
+  resultTab='details';
+  lastMeta={bytes:v.bytes,tables:estimateBytes(sql).tables,joins:(sql.toLowerCase().match(/\bjoin\b/g)||[]).length,elapsed:0,sql:sql,dry:true,partitionFilter:v.partitionFilter,selectStar:v.selectStar};
+  renderResults();
+  toast('Execução de teste: '+fmtBytes(v.bytes)+' processados · US$ '+cost.toFixed(4)+' (nenhum custo real)');
+  emit({type:'dry_run',bytes:v.bytes});
+}
+function syncResultTabs(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rtab]'),function(b){b.classList.toggle('on',b.getAttribute('data-rtab')===resultTab)});
+}
+function renderResults(){
+  syncResultTabs();
+  var body=$('resultBody');
+  if(resultTab==='jobs'){
+    body.innerHTML=state.jobs.length?state.jobs.map(function(j){
+      return'<div class="list-item"><span>'+(j.status==='erro'?'🔴':'🟢')+'</span><span class="grow"><b style="font-weight:500">'+esc(j.id)+'</b> · '+esc(j.status)+'<small>'+esc(j.sql)+'</small></span><span style="color:var(--mut)">'+fmtBytes(j.bytes)+' · '+j.rows+' linhas · '+esc(j.at)+'</span></div>';
+    }).join(''):'<div class="empty">Nenhum job ainda. Execute uma consulta.</div>';
+    return;
+  }
+  if(resultTab==='saved'){
+    body.innerHTML=state.saved.length?state.saved.map(function(s,i){
+      return'<div class="list-item"><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>'+esc(s.sql.slice(0,110))+'…</small></span><button class="btn small" data-load-saved="'+i+'" type="button">Abrir no editor</button></div>';
+    }).join(''):'<div class="empty">Nenhuma consulta salva. Use “Salvar consulta” acima do editor.</div>';
+    Array.prototype.forEach.call(body.querySelectorAll('[data-load-saved]'),function(b){
+      b.onclick=function(){$('sqlEditor').value=state.saved[parseInt(b.getAttribute('data-load-saved'),10)].sql;syncEditor();validateBar();window.scrollTo({top:0,behavior:'smooth'})};
+    });
+    return;
+  }
+  if(resultTab==='schedules'){
+    body.innerHTML=state.schedules.length?state.schedules.map(function(s){
+      return'<div class="list-item"><span>🕐</span><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>'+esc(s.freq)+' → tabela destino: '+esc(s.dest)+'</small></span><span style="color:var(--green);font-weight:500">ativo</span></div>';
+    }).join(''):'<div class="empty">Nenhum agendamento. Use “Agendar” acima do editor.</div>';
+    return;
+  }
+  if(!lastResult&&!lastMeta){body.innerHTML='<div class="empty">Execute uma consulta para ver os resultados aqui.</div>';return}
+  if(resultTab==='details'){
+    var m=lastMeta||{};
+    body.innerHTML=(m.dry?'<div class="okbox">Execução de teste (dry run): a consulta é válida e processaria <b>'+fmtBytes(m.bytes)+'</b>. Nada foi executado de verdade.</div>':'')
+      +'<div class="meta-grid">'
+      +metaItem('Bytes processados',fmtBytes(m.bytes||0))
+      +metaItem('Custo estimado','US$ '+costUSD(m.bytes||0).toFixed(4))
+      +metaItem('Tempo decorrido',m.dry?'—':((m.elapsed||0)/1000).toFixed(2)+' s')
+      +metaItem('Slot-ms (simulado)',m.dry?'—':Math.round((m.bytes||0)/1e6*38).toLocaleString('pt-BR'))
+      +metaItem('Tabelas lidas',(m.tables||[]).join(', ')||'—')
+      +metaItem('JOINs',String(m.joins||0))
+      +metaItem('Filtro de partição',m.partitionFilter?'Sim ✓':'Não')
+      +metaItem('Cache de resultados','Não utilizado')
+      +'</div>';
+    return;
+  }
+  if(resultTab==='chart'){
+    if(!lastResult||!lastResult.rows.length){body.innerHTML='<div class="empty">Sem dados para graficar. Execute uma consulta agrupada.</div>';return}
+    var cols=lastResult.cols;
+    var numCol=cols.filter(function(c){return typeof lastResult.rows[0][c]==='number'}).pop();
+    var labelCol=cols[0];
+    if(!numCol||cols.length<2){body.innerHTML='<div class="empty">O gráfico precisa de uma coluna de rótulo e uma numérica (ex.: canal + receita).</div>';return}
+    var rows=lastResult.rows.slice(0,14);
+    var max=Math.max.apply(null,rows.map(function(r){return Math.abs(r[numCol]||0)}))||1;
+    body.innerHTML='<div class="chart"><b style="font-weight:500">'+esc(numCol)+' por '+esc(labelCol)+'</b>'
+      +rows.map(function(r){return'<div class="bar-row"><span>'+esc(r[labelCol])+'</span><span class="bar-track"><span class="bar-fill" style="display:block;width:'+Math.max(2,Math.abs(r[numCol]||0)/max*100)+'%"></span></span><span>'+fmtVal(r[numCol])+'</span></div>'}).join('')
+      +'</div>';
+    return;
+  }
+  /* results */
+  body.innerHTML=(lastResult.message?'<div class="okbox">'+esc(lastResult.message)+'</div>':'')
+    +gridHTML(lastResult.rows,lastResult.cols)
+    +'<p style="padding:10px 14px;color:var(--mut);margin:0">'+lastResult.rows.length.toLocaleString('pt-BR')+' linha(s) · '+fmtBytes(lastMeta.bytes)+' processados · '+((lastMeta.elapsed||0)/1000).toFixed(2)+' s</p>';
+}
+function exportCSV(){
+  if(!lastResult||!lastResult.rows.length)return;
+  var cols=lastResult.cols;
+  var csv=cols.join(';')+'\n'+lastResult.rows.map(function(r){return cols.map(function(c){var v=r[c];return v==null?'':('"'+String(v).replace(/"/g,'""')+'"')}).join(';')}).join('\n');
+  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='resultado-bigquery.csv';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast('CSV exportado com '+lastResult.rows.length+' linhas.');
+  emit({type:'export_csv'});
+}
+
+/* --- modais --- */
+function openModal(html){$('modalBox').innerHTML=html;$('modalBg').classList.add('open')}
+function closeModal(){$('modalBg').classList.remove('open')}
+function saveQueryModal(){
+  openModal('<h2>Salvar consulta</h2><p>A consulta fica guardada neste navegador e aparece na aba “Consultas salvas”.</p>'
+    +'<label for="saveName">Nome da consulta</label><input id="saveName" value="Pedidos concluídos">'
+    +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Salvar</button></div>');
+  $('modalCancel').onclick=closeModal;
+  $('modalOk').onclick=function(){
+    var name=$('saveName').value.trim()||'Consulta sem nome';
+    state.saved.unshift({name:name,sql:$('sqlEditor').value});persist();closeModal();
+    toast('Consulta “'+name+'” salva.');
+    emit({type:'save_query'});
+  };
+  $('saveName').focus();
+}
+function scheduleModal(){
+  openModal('<h2>Agendar consulta</h2><p>A consulta atual passa a rodar sozinha na frequência escolhida, gravando na tabela destino.</p>'
+    +'<label for="schedName">Nome do agendamento</label><input id="schedName" value="resumo_mensal_diario">'
+    +'<label for="schedFreq">Frequência</label><select id="schedFreq"><option>Diariamente às 06:00</option><option>Semanalmente (segunda, 06:00)</option><option>Mensalmente (dia 1º, 06:00)</option><option>A cada hora</option></select>'
+    +'<label for="schedDest">Tabela destino</label><input id="schedDest" value="loja_analytics.resumo_mensal">'
+    +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Criar agendamento</button></div>');
+  $('modalCancel').onclick=closeModal;
+  $('modalOk').onclick=function(){
+    var s={name:$('schedName').value.trim()||'agendamento',freq:$('schedFreq').value,dest:$('schedDest').value.trim()};
+    state.schedules.unshift(s);persist();closeModal();
+    resultTab='schedules';renderResults();
+    toast('Agendamento “'+s.name+'” criado: '+s.freq+'.');
+    emit({type:'schedule'});
+  };
+}
+function formatSQL(){
+  var sql=$('sqlEditor').value;
+  var out=sql.replace(/\s+/g,' ').trim()
+    .replace(/\b(FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|LEFT JOIN|INNER JOIN|JOIN|UNION ALL)\b/gi,'\n$1')
+    .replace(/,\s*/g,',\n  ');
+  $('sqlEditor').value=out;syncEditor();validateBar();
+}
+
+/* --- eventos --- */
+$('runBtn').onclick=runQuery;
+$('dryBtn').onclick=dryRun;
+$('saveBtn').onclick=saveQueryModal;
+$('scheduleBtn').onclick=scheduleModal;
+$('formatBtn').onclick=formatSQL;
+$('exportBtn').onclick=exportCSV;
+$('explorerSearch').addEventListener('input',renderExplorer);
+$('closeTableBtn').onclick=function(){currentTable=null;$('tableCard').hidden=true;renderExplorer()};
+$('queryTableBtn').onclick=function(){
+  var t=allTables().filter(function(x){return x.name===currentTable})[0];if(!t)return;
+  var cols=Object.keys(t.rows[0]||{}).slice(0,6).join(', ');
+  $('sqlEditor').value='SELECT '+cols+'\nFROM `loja-analytics.'+t.dataset+'.'+t.name+'`\nLIMIT 20';
+  syncEditor();validateBar();window.scrollTo({top:0,behavior:'smooth'});
+};
+Array.prototype.forEach.call(document.querySelectorAll('[data-ttab]'),function(b){b.onclick=function(){tableTab=b.getAttribute('data-ttab');renderTableCard()}});
+Array.prototype.forEach.call(document.querySelectorAll('[data-rtab]'),function(b){b.onclick=function(){resultTab=b.getAttribute('data-rtab');renderResults()}});
+$('modalBg').addEventListener('click',function(e){if(e.target===$('modalBg'))closeModal()});
+$('resetBtn').onclick=function(){
+  openModal('<h2>Reiniciar progresso?</h2><p>Tarefas concluídas, consultas salvas, jobs e agendamentos deste navegador serão apagados.</p>'
+    +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Reiniciar tudo</button></div>');
+  $('modalCancel').onclick=closeModal;
+  $('modalOk').onclick=function(){state={done:{},saved:[],jobs:[],schedules:[]};persist();closeModal();renderTasks();renderStats();renderResults();toast('Progresso reiniciado. Bora do zero!')};
+};
+var ed=$('sqlEditor');
+ed.addEventListener('input',function(){syncEditor();validateBar()});
+ed.addEventListener('scroll',syncEditor);
+ed.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runQuery()}
+  if(e.key==='Tab'){e.preventDefault();var s=ed.selectionStart;ed.value=ed.value.slice(0,s)+'  '+ed.value.slice(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2;syncEditor();validateBar()}
+});
+renderExplorer();renderTasks();renderStats();syncEditor();validateBar();
+</script>
+</body>
+</html>
