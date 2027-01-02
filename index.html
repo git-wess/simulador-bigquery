@@ -26,6 +26,13 @@ input,select,textarea{font-family:inherit}
 .stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
 .stat{background:#e8f0fe;color:var(--blue-d);border-radius:999px;padding:6px 12px;font-weight:500;font-size:13px}
 .stat.xp{background:#fef7e0;color:#7a4d00}
+.userbox{display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4285f4,#1a73e8);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.userbox .who{line-height:1.25;min-width:0}
+.userbox .who b{display:block;font-weight:500;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.userbox .who small{color:var(--mut);display:block;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit-name{border:0;background:none;color:var(--blue-d);font-weight:500;padding:4px 2px;min-height:32px;text-decoration:underline;text-underline-offset:2px}
+.name-err{color:var(--red)!important;font-weight:500}
 .layout{display:grid;grid-template-columns:258px minmax(0,1fr) 348px;gap:0;align-items:start}
 .explorer{background:#fff;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:57px;max-height:calc(100vh - 57px);overflow:auto}
 .explorer h3,.tasks h3{margin:2px 6px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
@@ -134,6 +141,7 @@ table.grid tr:hover td{background:#f8fbff}
     <span class="stat" id="taskStat">0/26 tarefas</span>
     <span class="stat" id="levelStat">Nível: Iniciante</span>
   </div>
+  <div class="userbox" id="userBox"></div>
 </header>
 
 <div class="layout">
@@ -141,13 +149,14 @@ table.grid tr:hover td{background:#f8fbff}
     <h3>Explorador</h3>
     <div id="explorerTree"></div>
     <p style="color:var(--mut);font-size:12.5px;line-height:1.5;padding:0 6px">Localização: <b>southamerica-east1</b> (São Paulo)<br>Projeto fictício para treino. Nenhum custo real é gerado.</p>
+    <p id="accountLine" style="color:var(--mut);font-size:12.5px;line-height:1.5;padding:0 6px"></p>
     <button class="btn small" id="resetBtn" type="button">↺ Reiniciar progresso</button>
   </aside>
 
   <main class="center">
     <section class="intro">
-      <h1>Console do BigQuery, sem medo da fatura</h1>
-      <p>Você é a pessoa de dados da <b>Loja Analytics</b>. Escreva SQL de verdade, veja quantos bytes cada consulta processa antes de rodar e complete as 26 tarefas guiadas — da rotina diária ao projeto final. Aperte <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> para executar.</p>
+      <h1 id="introTitle">Console do BigQuery, sem medo da fatura</h1>
+      <p id="introText">Você é a pessoa de dados da <b>Loja Analytics</b>. Escreva SQL de verdade, veja quantos bytes cada consulta processa antes de rodar e complete as 26 tarefas guiadas — da rotina diária ao projeto final. Aperte <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> para executar.</p>
     </section>
 
     <section class="card" id="tableCard" hidden>
@@ -902,7 +911,7 @@ var TASKS=[
 /* ===== UI ===== */
 var $=function(id){return document.getElementById(id)};
 var LS_KEY='simulador-bigquery-v1';
-var state={done:{},saved:[],jobs:[],schedules:[]};
+var state={done:{},saved:[],jobs:[],schedules:[],userName:''};
 try{var savedState=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(savedState)state=Object.assign(state,savedState)}catch(e){}
 function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
 var lastResult=null,lastMeta=null,hadError=false,loadedTask=null,openTask=null,trackFilter=-1,currentTable=null,tableTab='schema',resultTab='results';
@@ -914,6 +923,56 @@ function fmtVal(v){
 }
 var toastTimer=null;
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},3600)}
+
+/* --- nome do usuário (editável, salvo neste navegador) --- */
+var nameModalLocked=false;
+function nomeUsuario(){return (state.userName||'').trim()}
+function primeiroNome(){var n=nomeUsuario();return n?n.split(/\s+/)[0]:''}
+function loginUsuario(){
+  var n=nomeUsuario().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'');
+  return n||'usuario';
+}
+function emailUsuario(){return loginUsuario()+'@loja-analytics.com.br'}
+function slugUsuario(){return loginUsuario().replace(/\./g,'_')}
+function renderUser(){
+  var nome=nomeUsuario();
+  $('userBox').innerHTML='<span class="avatar" aria-hidden="true">'+esc(nome?primeiroNome().charAt(0).toUpperCase():'?')+'</span>'
+    +'<span class="who"><b>'+esc(nome||'Sua conta de prática')+'</b><small>'+esc(nome?emailUsuario():'sem nome ainda')+'</small></span>'
+    +'<button class="edit-name" id="editNameBtn" type="button">editar nome</button>';
+  $('editNameBtn').onclick=openNameEditor;
+  $('accountLine').innerHTML=nome
+    ?'Conta de prática de <b>'+esc(nome)+'</b><br>'+esc(emailUsuario())+' · <button class="edit-name" id="editNameBtn2" type="button" style="padding:0;min-height:0">editar nome</button>'
+    :'Conta de prática sem nome. <button class="edit-name" id="editNameBtn2" type="button" style="padding:0;min-height:0">Colocar meu nome</button>';
+  $('editNameBtn2').onclick=openNameEditor;
+  $('introTitle').textContent=nome?'Oi, '+primeiroNome()+'! Console do BigQuery, sem medo da fatura':'Console do BigQuery, sem medo da fatura';
+  $('introText').innerHTML=(nome?'Projeto de prática de <b>'+esc(nome)+'</b> ('+esc(emailUsuario())+'). ':'')
+    +'Você é a pessoa de dados da <b>Loja Analytics</b>. Escreva SQL de verdade, veja quantos bytes cada consulta processa antes de rodar e complete as 26 tarefas guiadas — da rotina diária ao projeto final. Aperte <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> para executar.';
+  document.title=nome?'Simulador BigQuery — '+primeiroNome():'Simulador BigQuery';
+}
+function openNameEditor(){
+  var atual=nomeUsuario();
+  var jaUsou=Object.keys(state.done||{}).length>0||(state.jobs||[]).length>0||(state.saved||[]).length>0;
+  nameModalLocked=!atual;
+  openModal('<h2>'+(atual?'Editar seu nome':'Qual é o seu nome?')+'</h2>'
+    +'<p>Este simulador é um projeto de prática pessoal. O nome que você colocar aparece na conta, na saudação e nos exemplos — e fica salvo neste navegador para as próximas visitas.</p>'
+    +'<form id="nameForm"><label for="nameInput">Seu nome</label>'
+    +'<input id="nameInput" placeholder="ex.: Maria Silva" maxlength="40" autocomplete="name" value="'+esc(atual||(jaUsou?'Wesley':''))+'">'
+    +'<p class="name-err" id="nameError" hidden>Digite um nome para continuar — pode ser só o primeiro nome.</p>'
+    +'<div class="row">'+(atual?'<button class="btn" id="nameCancel" type="button">Cancelar</button>':'')
+    +'<button class="btn primary" type="submit">'+(atual?'Salvar nome':'Salvar e começar')+'</button></div></form>');
+  if(atual)$('nameCancel').onclick=closeModal;
+  $('nameForm').onsubmit=function(e){
+    e.preventDefault();
+    var nome=$('nameInput').value.trim().replace(/\s+/g,' ').slice(0,40);
+    if(!nome){$('nameError').hidden=false;$('nameInput').focus();return false}
+    state.userName=nome;persist();closeModal();renderUser();
+    if(currentTable)renderTableCard();
+    if(resultTab==='jobs'||resultTab==='saved'||resultTab==='schedules')renderResults();
+    toast('Pronto, '+primeiroNome()+'! Seu nome ficou salvo neste navegador.');
+    return false;
+  };
+  setTimeout(function(){var i=$('nameInput');i.focus();i.select()},50);
+}
 
 /* --- progresso / tarefas --- */
 function totalXP(){return TASKS.reduce(function(s,t){return s+(state.done[t.id]?t.xp:0)},0)}
@@ -930,7 +989,7 @@ function emit(ev){
     persist();renderTasks();renderStats();
     var t=newly[newly.length-1];
     var doneCount=Object.keys(state.done).length;
-    toast(doneCount>=26?'🏆 Todas as 26 tarefas concluídas! Você dominou o BigQuery.':'✅ Tarefa concluída: '+t.title+' (+'+t.xp+' XP)');
+    toast(doneCount>=26?'🏆 Parabéns'+(primeiroNome()?', '+primeiroNome():'')+'! Todas as 26 tarefas concluídas — você dominou o BigQuery.':'✅ Tarefa concluída: '+t.title+' (+'+t.xp+' XP)');
   }
 }
 function renderStats(){
@@ -1046,6 +1105,7 @@ function renderTableCard(){
       +metaItem('Tamanho lógico',fmtBytes(t.meta.sizeGB*1e9))
       +metaItem('Particionamento',t.meta.partition?('Por '+t.meta.partition+' (dia)'):'Nenhum')
       +metaItem('Clustering',t.meta.cluster||'Nenhum')
+      +metaItem('Proprietário',nomeUsuario()?nomeUsuario()+' ('+emailUsuario()+')':'—')
       +metaItem('Tipo',t.view?'VIEW':'TABLE')
       +metaItem('Expiração','Nunca')
       +'</div>';
@@ -1141,13 +1201,13 @@ function renderResults(){
   var body=$('resultBody');
   if(resultTab==='jobs'){
     body.innerHTML=state.jobs.length?state.jobs.map(function(j){
-      return'<div class="list-item"><span>'+(j.status==='erro'?'🔴':'🟢')+'</span><span class="grow"><b style="font-weight:500">'+esc(j.id)+'</b> · '+esc(j.status)+'<small>'+esc(j.sql)+'</small></span><span style="color:var(--mut)">'+fmtBytes(j.bytes)+' · '+j.rows+' linhas · '+esc(j.at)+'</span></div>';
+      return'<div class="list-item"><span>'+(j.status==='erro'?'🔴':'🟢')+'</span><span class="grow"><b style="font-weight:500">'+esc(j.id)+'</b> · '+esc(j.status)+' · por '+esc(emailUsuario())+'<small>'+esc(j.sql)+'</small></span><span style="color:var(--mut)">'+fmtBytes(j.bytes)+' · '+j.rows+' linhas · '+esc(j.at)+'</span></div>';
     }).join(''):'<div class="empty">Nenhum job ainda. Execute uma consulta.</div>';
     return;
   }
   if(resultTab==='saved'){
     body.innerHTML=state.saved.length?state.saved.map(function(s,i){
-      return'<div class="list-item"><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>'+esc(s.sql.slice(0,110))+'…</small></span><button class="btn small" data-load-saved="'+i+'" type="button">Abrir no editor</button></div>';
+      return'<div class="list-item"><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>por '+esc(emailUsuario())+' · '+esc(s.sql.slice(0,110))+'…</small></span><button class="btn small" data-load-saved="'+i+'" type="button">Abrir no editor</button></div>';
     }).join(''):'<div class="empty">Nenhuma consulta salva. Use “Salvar consulta” acima do editor.</div>';
     Array.prototype.forEach.call(body.querySelectorAll('[data-load-saved]'),function(b){
       b.onclick=function(){$('sqlEditor').value=state.saved[parseInt(b.getAttribute('data-load-saved'),10)].sql;syncEditor();validateBar();window.scrollTo({top:0,behavior:'smooth'})};
@@ -1156,7 +1216,7 @@ function renderResults(){
   }
   if(resultTab==='schedules'){
     body.innerHTML=state.schedules.length?state.schedules.map(function(s){
-      return'<div class="list-item"><span>🕐</span><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>'+esc(s.freq)+' → tabela destino: '+esc(s.dest)+'</small></span><span style="color:var(--green);font-weight:500">ativo</span></div>';
+      return'<div class="list-item"><span>🕐</span><span class="grow"><b style="font-weight:500">'+esc(s.name)+'</b><small>'+esc(s.freq)+' → tabela destino: '+esc(s.dest)+' · por '+esc(emailUsuario())+'</small></span><span style="color:var(--green);font-weight:500">ativo</span></div>';
     }).join(''):'<div class="empty">Nenhum agendamento. Use “Agendar” acima do editor.</div>';
     return;
   }
@@ -1199,7 +1259,7 @@ function exportCSV(){
   var cols=lastResult.cols;
   var csv=cols.join(';')+'\n'+lastResult.rows.map(function(r){return cols.map(function(c){var v=r[c];return v==null?'':('"'+String(v).replace(/"/g,'""')+'"')}).join(';')}).join('\n');
   var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='resultado-bigquery.csv';a.click();
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='resultado-bigquery-'+slugUsuario()+'.csv';a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
   toast('CSV exportado com '+lastResult.rows.length+' linhas.');
   emit({type:'export_csv'});
@@ -1207,10 +1267,10 @@ function exportCSV(){
 
 /* --- modais --- */
 function openModal(html){$('modalBox').innerHTML=html;$('modalBg').classList.add('open')}
-function closeModal(){$('modalBg').classList.remove('open')}
+function closeModal(){nameModalLocked=false;$('modalBg').classList.remove('open')}
 function saveQueryModal(){
-  openModal('<h2>Salvar consulta</h2><p>A consulta fica guardada neste navegador e aparece na aba “Consultas salvas”.</p>'
-    +'<label for="saveName">Nome da consulta</label><input id="saveName" value="Pedidos concluídos">'
+  openModal('<h2>Salvar consulta</h2><p>A consulta fica guardada neste navegador, na conta de prática de '+esc(nomeUsuario()||'você')+', e aparece na aba “Consultas salvas”.</p>'
+    +'<label for="saveName">Nome da consulta</label><input id="saveName" value="Pedidos concluídos'+(primeiroNome()?' — '+esc(primeiroNome()):'')+'">'
     +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Salvar</button></div>');
   $('modalCancel').onclick=closeModal;
   $('modalOk').onclick=function(){
@@ -1223,7 +1283,7 @@ function saveQueryModal(){
 }
 function scheduleModal(){
   openModal('<h2>Agendar consulta</h2><p>A consulta atual passa a rodar sozinha na frequência escolhida, gravando na tabela destino.</p>'
-    +'<label for="schedName">Nome do agendamento</label><input id="schedName" value="resumo_mensal_diario">'
+    +'<label for="schedName">Nome do agendamento</label><input id="schedName" value="resumo_mensal_'+esc(slugUsuario())+'">'
     +'<label for="schedFreq">Frequência</label><select id="schedFreq"><option>Diariamente às 06:00</option><option>Semanalmente (segunda, 06:00)</option><option>Mensalmente (dia 1º, 06:00)</option><option>A cada hora</option></select>'
     +'<label for="schedDest">Tabela destino</label><input id="schedDest" value="loja_analytics.resumo_mensal">'
     +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Criar agendamento</button></div>');
@@ -1261,12 +1321,12 @@ $('queryTableBtn').onclick=function(){
 };
 Array.prototype.forEach.call(document.querySelectorAll('[data-ttab]'),function(b){b.onclick=function(){tableTab=b.getAttribute('data-ttab');renderTableCard()}});
 Array.prototype.forEach.call(document.querySelectorAll('[data-rtab]'),function(b){b.onclick=function(){resultTab=b.getAttribute('data-rtab');renderResults()}});
-$('modalBg').addEventListener('click',function(e){if(e.target===$('modalBg'))closeModal()});
+$('modalBg').addEventListener('click',function(e){if(e.target===$('modalBg')&&!nameModalLocked)closeModal()});
 $('resetBtn').onclick=function(){
-  openModal('<h2>Reiniciar progresso?</h2><p>Tarefas concluídas, consultas salvas, jobs e agendamentos deste navegador serão apagados.</p>'
+  openModal('<h2>Reiniciar progresso?</h2><p>Tarefas concluídas, consultas salvas, jobs e agendamentos deste navegador serão apagados. Seu nome ('+esc(nomeUsuario()||'—')+') é mantido.</p>'
     +'<div class="row"><button class="btn" id="modalCancel" type="button">Cancelar</button><button class="btn primary" id="modalOk" type="button">Reiniciar tudo</button></div>');
   $('modalCancel').onclick=closeModal;
-  $('modalOk').onclick=function(){state={done:{},saved:[],jobs:[],schedules:[]};persist();closeModal();renderTasks();renderStats();renderResults();toast('Progresso reiniciado. Bora do zero!')};
+  $('modalOk').onclick=function(){var nome=state.userName;state={done:{},saved:[],jobs:[],schedules:[],userName:nome};persist();closeModal();renderUser();renderTasks();renderStats();renderResults();toast('Progresso reiniciado. Bora do zero'+(primeiroNome()?', '+primeiroNome():'')+'!')};
 };
 var ed=$('sqlEditor');
 ed.addEventListener('input',function(){syncEditor();validateBar()});
@@ -1275,7 +1335,8 @@ ed.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runQuery()}
   if(e.key==='Tab'){e.preventDefault();var s=ed.selectionStart;ed.value=ed.value.slice(0,s)+'  '+ed.value.slice(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2;syncEditor();validateBar()}
 });
-renderExplorer();renderTasks();renderStats();syncEditor();validateBar();
+renderExplorer();renderTasks();renderStats();syncEditor();validateBar();renderUser();
+if(!nomeUsuario())openNameEditor();
 </script>
 </body>
 </html>
